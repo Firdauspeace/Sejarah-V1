@@ -1,0 +1,1637 @@
+<!doctype html>
+<html lang="ms">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kembara Sejarah</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&display=swap">
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  /* Layout: full-screen 3D lagoon of 20 stepping stones; chunky ink-outlined "sticker" UI floats on top (HUD atas, kad soalan bawah). */
+  :root {
+    --sky: #8fdcff;
+    --ink: #1f2a5c;
+    --sun: #ffc93c;
+    --coral: #ff6b6b;
+    --leaf: #2ec27e;
+    --grape: #8c6cff;
+    --card: #ffffff;
+    --cream: #fff8e7;
+    --muted: #59648f;
+    --ok-bg: #e2fbe9;
+    --bad-bg: #ffe9e5;
+    --stone: #9aa3bd;
+    --lv-m: #a8f0c6;
+    --lv-d: #ffe08a;
+    --lv-h: #cbbcff;
+    --f-display: "Fredoka", "Nunito", "Trebuchet MS", system-ui, sans-serif;
+    --f-body: "Nunito", "Segoe UI", system-ui, sans-serif;
+    color-scheme: light;
+  }
+  [hidden] { display: none !important; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: var(--sky);
+    color: var(--ink);
+    font-family: var(--f-body);
+    font-size: 16px;
+    overflow: hidden;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #scene { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+
+  /* ---------- shared sticker pieces ---------- */
+  .card {
+    background: var(--card);
+    border: 3px solid var(--ink);
+    border-radius: 22px;
+    box-shadow: 0 6px 0 var(--ink);
+  }
+  .btn {
+    font-family: var(--f-display);
+    font-weight: 600;
+    font-size: 1.2rem;
+    color: var(--ink);
+    background: var(--sun);
+    border: 3px solid var(--ink);
+    border-radius: 16px;
+    box-shadow: 0 5px 0 var(--ink);
+    padding: 10px 22px;
+    cursor: pointer;
+    transition: transform .08s, box-shadow .08s;
+  }
+  .btn:hover { transform: translateY(-2px); box-shadow: 0 7px 0 var(--ink); }
+  .btn:active { transform: translateY(3px); box-shadow: 0 2px 0 var(--ink); }
+  .btn.alt { background: var(--cream); }
+  .btn.big { font-size: 1.4rem; padding: 12px 34px; }
+  button:focus-visible, input:focus-visible { outline: 4px solid var(--grape); outline-offset: 3px; }
+
+  .back {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-family: var(--f-display); font-weight: 600; font-size: 1rem;
+    color: var(--ink); background: var(--card);
+    border: 3px solid var(--ink); border-radius: 999px;
+    box-shadow: 0 4px 0 var(--ink);
+    padding: 4px 14px 4px 8px; cursor: pointer;
+    transition: transform .08s, box-shadow .08s;
+  }
+  .back svg { width: 20px; height: 20px; }
+  .back:hover { transform: translateY(-2px); box-shadow: 0 6px 0 var(--ink); }
+  .back:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
+  .card .back { align-self: flex-start; }
+
+  /* ---------- HUD ---------- */
+  .hud {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 5;
+    padding-top: calc(env(safe-area-inset-top, 0px) + 12px);
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    display: flex; flex-direction: column; gap: 8px;
+    pointer-events: none;
+  }
+  .hud .back, .hud .icon-btn { pointer-events: auto; }
+  .hud-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .hud-row:first-child { padding-right: 104px; }
+  .audio-ctl {
+    position: fixed; z-index: 11;
+    top: calc(env(safe-area-inset-top, 0px) + 12px);
+    right: max(16px, env(safe-area-inset-right, 0px));
+    display: flex; gap: 8px;
+  }
+  .pill {
+    font-family: var(--f-display); font-weight: 600; font-size: 1rem;
+    background: rgba(255,255,255,.94);
+    border: 3px solid var(--ink); border-radius: 999px;
+    box-shadow: 0 4px 0 var(--ink);
+    padding: 4px 14px;
+    display: inline-flex; align-items: center; gap: 6px;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .pill b { font-weight: 700; }
+  .pill.streak { background: var(--sun); }
+  .icon-btn { cursor: pointer; color: var(--ink); padding: 4px 10px; }
+  .icon-btn svg { width: 22px; height: 22px; display: block; }
+  .dots { display: flex; flex-wrap: wrap; gap: 5px; max-width: 440px; }
+  .dot {
+    width: 12px; height: 12px; border-radius: 50%;
+    background: rgba(255,255,255,.9); border: 2px solid var(--ink);
+    transition: transform .2s, background .2s;
+  }
+  .dot.ok { background: var(--sun); }
+  .dot.bad { background: var(--stone); }
+  .dot.now { background: var(--coral); transform: scale(1.3); }
+
+  /* ---------- question panel ---------- */
+  .panel {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 6;
+    padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 14px);
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    display: flex; justify-content: center;
+    pointer-events: none;
+  }
+  .qcard {
+    pointer-events: auto;
+    width: 100%; max-width: 720px;
+    max-height: min(66vh, 600px); overflow-y: auto;
+    padding: 16px 18px 18px;
+    display: flex; flex-direction: column; gap: 12px;
+  }
+  .qcard.pop { animation: pop .35s cubic-bezier(.3,1.6,.5,1); }
+  @keyframes pop { from { transform: translateY(14px) scale(.97); } to { transform: none; } }
+  .qhead { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .badge {
+    font-family: var(--f-display); font-weight: 600; font-size: .85rem;
+    letter-spacing: .06em; text-transform: uppercase;
+    padding: 3px 12px; border-radius: 999px; border: 2.5px solid var(--ink);
+    color: var(--ink); background: var(--cream);
+  }
+  .badge.m { background: var(--lv-m); }
+  .badge.d { background: var(--lv-d); }
+  .badge.h { background: var(--lv-h); }
+  .qnum { font-family: var(--f-display); font-weight: 600; color: var(--muted); font-size: .95rem; margin-left: auto; font-variant-numeric: tabular-nums; }
+  .qtext {
+    font-family: var(--f-display); font-weight: 600;
+    font-size: clamp(1.15rem, 3.4vw, 1.45rem); line-height: 1.3;
+    margin: 0; text-wrap: balance;
+  }
+  .opts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .opt {
+    display: flex; align-items: center; gap: 10px; text-align: left;
+    font-family: var(--f-body); font-weight: 800; font-size: 1rem; color: var(--ink);
+    background: var(--cream);
+    border: 3px solid var(--ink); border-radius: 14px;
+    box-shadow: 0 4px 0 var(--ink);
+    padding: 10px 12px; min-height: 56px; min-width: 0;
+    cursor: pointer;
+    transition: transform .08s, box-shadow .08s, background .15s, opacity .2s;
+  }
+  .opt:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 6px 0 var(--ink); background: #fff1c4; }
+  .opt:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
+  .opt:disabled { cursor: default; }
+  .opt .key {
+    flex: none; width: 32px; height: 32px; border-radius: 50%;
+    display: grid; place-items: center;
+    font-family: var(--f-display); font-weight: 700;
+    background: var(--card); border: 2.5px solid var(--ink);
+  }
+  .opt .txt { min-width: 0; overflow-wrap: anywhere; }
+  .opt.correct { background: #8ff0b4; }
+  .opt.correct .key { background: var(--leaf); color: #fff; }
+  .opt.wrong { background: #ffb0a6; animation: shake .35s; }
+  .opt.wrong .key { background: var(--coral); color: #fff; }
+  .opt.dim { opacity: .5; }
+  @keyframes shake { 25% { transform: translateX(-6px); } 50% { transform: translateX(6px); } 75% { transform: translateX(-3px); } }
+
+  .fb {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px;
+    padding: 12px 14px; border-radius: 16px; border: 3px dashed var(--ink);
+  }
+  .fb.ok { background: var(--ok-bg); border-color: var(--leaf); }
+  .fb.bad { background: var(--bad-bg); border-color: var(--coral); }
+  .fb-text { flex: 1 1 260px; min-width: 0; display: grid; gap: 4px; }
+  .fb-title { font-family: var(--f-display); font-weight: 700; font-size: 1.15rem; }
+  .fb-fact { font-weight: 700; color: var(--muted); line-height: 1.45; }
+  .fb-fact strong { color: var(--ink); }
+  .fb .btn { margin-left: auto; }
+
+  /* ---------- full screens ---------- */
+  .screen {
+    position: fixed; inset: 0; z-index: 8;
+    display: grid; place-items: center;
+    padding-top: calc(env(safe-area-inset-top, 0px) + 16px);
+    padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 16px);
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    background: radial-gradient(ellipse at center, rgba(31,42,92,0) 30%, rgba(31,42,92,.28));
+    overflow-y: auto;
+  }
+  .screen.modal { z-index: 10; background: rgba(31,42,92,.45); }
+  .screen > .card {
+    width: 100%; max-width: 540px;
+    padding: 22px 22px 26px;
+    text-align: center;
+    display: flex; flex-direction: column; align-items: center; gap: 14px;
+  }
+  .eyebrow {
+    font-family: var(--f-display); font-weight: 600; font-size: .85rem;
+    letter-spacing: .1em; text-transform: uppercase; color: var(--muted);
+  }
+  .title {
+    margin: 0;
+    font-family: var(--f-display); font-weight: 700;
+    font-size: clamp(2.5rem, 10vw, 3.9rem); line-height: .95;
+    letter-spacing: .01em;
+    -webkit-text-stroke: 3px var(--ink); paint-order: stroke fill;
+    text-shadow: 0 5px 0 var(--ink);
+  }
+  .title .w1 { color: var(--sun); display: block; }
+  .title .w2 { color: var(--coral); display: block; }
+  .h2 { margin: 0; font-family: var(--f-display); font-weight: 700; font-size: 1.7rem; line-height: 1.15; text-wrap: balance; }
+  .lede { margin: 0; font-weight: 700; color: var(--muted); line-height: 1.5; max-width: 40ch; }
+  .chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+  .chip {
+    font-family: var(--f-display); font-weight: 600; font-size: .95rem;
+    border: 2.5px solid var(--ink); border-radius: 12px; padding: 4px 10px;
+    background: var(--cream);
+  }
+  .chip.m { background: var(--lv-m); } .chip.d { background: var(--lv-d); } .chip.h { background: var(--lv-h); } .chip.b { background: var(--sun); }
+  .hint { font-size: .85rem; color: var(--muted); font-weight: 700; margin: 0; }
+
+  .name-form { width: 100%; max-width: 360px; display: grid; gap: 8px; text-align: left; }
+  .name-form label { font-family: var(--f-display); font-weight: 600; font-size: 1rem; }
+  .name-form input {
+    font-family: var(--f-display); font-weight: 600; font-size: 1.3rem; color: var(--ink);
+    background: var(--cream); border: 3px solid var(--ink); border-radius: 14px;
+    box-shadow: inset 0 3px 0 rgba(31,42,92,.12);
+    padding: 10px 14px; width: 100%; box-sizing: border-box;
+  }
+  .name-form input::placeholder { color: #9aa1c0; }
+  .name-err { color: #c92a2a; font-weight: 800; font-size: .9rem; min-height: 1.2em; margin: 0; }
+  .name-form .btn { justify-self: center; margin-top: 4px; }
+
+  .bab-list { width: 100%; display: grid; gap: 10px; text-align: left; }
+  .bab {
+    display: flex; align-items: center; gap: 12px;
+    width: 100%; text-align: left;
+    background: var(--cream); color: var(--ink);
+    border: 3px solid var(--ink); border-radius: 16px;
+    box-shadow: 0 4px 0 var(--ink);
+    padding: 10px 12px; cursor: pointer;
+    transition: transform .08s, box-shadow .08s, background .15s;
+  }
+  .bab:hover { transform: translateY(-2px); box-shadow: 0 6px 0 var(--ink); background: #fff1c4; }
+  .bab:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
+  .bab-num {
+    flex: none; width: 54px; height: 54px; border-radius: 14px;
+    border: 3px solid var(--ink);
+    display: grid; place-items: center; align-content: center;
+    font-family: var(--f-display); line-height: 1;
+  }
+  .bab-num small { font-size: .65rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }
+  .bab-num b { font-size: 1.5rem; font-weight: 700; }
+  .bab-body { flex: 1; min-width: 0; display: grid; gap: 2px; }
+  .bab-title { font-family: var(--f-display); font-weight: 600; font-size: 1.1rem; line-height: 1.2; }
+  .bab-desc { font-size: .85rem; font-weight: 700; color: var(--muted); line-height: 1.35; }
+  .bab-best { flex: none; display: grid; justify-items: end; gap: 2px; }
+  .mini-stars { display: flex; gap: 1px; }
+  .mini-stars svg { width: 18px; height: 18px; }
+  .mini-stars svg path, .stars svg path { stroke: var(--ink); stroke-width: 3; stroke-linejoin: round; }
+  .mini-stars .on path, .stars .on path { fill: var(--sun); }
+  .mini-stars .off path, .stars .off path { fill: #e3e6f0; }
+  .bab-score { font-size: .75rem; font-weight: 800; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+  .stars { display: flex; gap: 6px; }
+  .stars svg { width: 58px; height: 58px; }
+  .stars .on { animation: starpop .5s cubic-bezier(.3,1.7,.5,1) backwards; }
+  .stars .on:nth-child(2) { animation-delay: .15s; } .stars .on:nth-child(3) { animation-delay: .3s; }
+  @keyframes starpop { from { transform: scale(.4) rotate(-30deg); } }
+  .record { font-family: var(--f-display); font-weight: 600; background: var(--sun); border: 2.5px solid var(--ink); border-radius: 999px; padding: 2px 12px; font-size: .9rem; }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; width: 100%; }
+  .stat { border: 2.5px solid var(--ink); border-radius: 14px; padding: 8px 6px; background: var(--cream); }
+  .stat .n { font-family: var(--f-display); font-weight: 700; font-size: 1.5rem; display: block; font-variant-numeric: tabular-nums; }
+  .stat .l { font-size: .75rem; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+  .row-btns { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+  .review {
+    width: 100%; text-align: left; max-height: 40vh; overflow-y: auto;
+    display: grid; gap: 8px; padding: 2px;
+  }
+  .rv { border: 2.5px solid var(--ink); border-radius: 12px; padding: 8px 10px; background: var(--ok-bg); }
+  .rv.bad { background: var(--bad-bg); }
+  .rv p { margin: 0; font-weight: 700; line-height: 1.4; }
+  .rv .rq { font-weight: 800; }
+  .rv .ra { font-size: .9rem; color: var(--muted); }
+
+  .toast {
+    position: fixed; left: 50%; top: 26%; z-index: 7;
+    font-family: var(--f-display); font-weight: 700; font-size: 2.4rem;
+    color: var(--sun); -webkit-text-stroke: 3px var(--ink); paint-order: stroke fill;
+    text-shadow: 0 4px 0 var(--ink);
+    pointer-events: none; white-space: nowrap;
+    animation: rise 1.2s ease-out forwards;
+  }
+  .toast.small { font-size: 1.4rem; color: var(--card); top: 33%; }
+  @keyframes rise { from { transform: translate(-50%, 10px) scale(.8); } 20% { transform: translate(-50%, 0) scale(1.1); } to { transform: translate(-50%, -50px) scale(1); opacity: 0; } }
+
+  @media (max-width: 560px) {
+    .opts { grid-template-columns: 1fr; gap: 8px; }
+    .opt { min-height: 48px; padding: 8px 10px; }
+    .qcard { padding: 14px; gap: 10px; }
+    .stars svg { width: 48px; height: 48px; }
+    .pill, .back { font-size: .9rem; }
+    .pill { padding: 3px 10px; }
+    .bab-desc { display: none; }
+    .bab-num { width: 46px; height: 46px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+  }
+</style>
+
+<canvas id="scene" aria-hidden="true"></canvas>
+
+<div class="audio-ctl">
+  <button class="pill icon-btn" id="musicBtn" type="button" aria-pressed="true" aria-label="Matikan muzik"></button>
+  <button class="pill icon-btn" id="muteBtn" type="button" aria-pressed="false" aria-label="Matikan bunyi"></button>
+</div>
+
+<header class="hud" id="hud" hidden>
+  <div class="hud-row">
+    <button class="back" id="hudBack" type="button" aria-label="Kembali ke menu bab">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>Kembali
+    </button>
+    <span class="pill" id="hudBab">Bab 1</span>
+    <span class="pill">Soalan <b id="hudQ">1</b>/20</span>
+    <span class="pill">Markah <b id="hudScore">0</b></span>
+    <span class="pill streak" id="hudStreak" hidden>Berturut <b id="hudStreakN">0</b></span>
+  </div>
+  <div class="dots" id="dots" aria-hidden="true"></div>
+</header>
+
+<section class="panel" id="panel" hidden>
+  <div class="card qcard" id="qcard" role="group" aria-labelledby="qtext">
+    <div class="qhead">
+      <span class="badge" id="qbadge">Mudah</span>
+      <span class="badge" id="qpts">+10</span>
+      <span class="qnum" id="qnum">1 / 20</span>
+    </div>
+    <h2 class="qtext" id="qtext"></h2>
+    <div class="opts" id="opts"></div>
+    <div class="fb" id="fb" hidden aria-live="polite">
+      <div class="fb-text">
+        <span class="fb-title" id="fbTitle"></span>
+        <span class="fb-fact" id="fbFact"></span>
+      </div>
+      <button class="btn" id="nextBtn" type="button">Seterusnya</button>
+    </div>
+  </div>
+</section>
+
+<!-- 1. Nama pemain -->
+<section class="screen" id="titleScreen">
+  <div class="card">
+    <span class="eyebrow">Kuiz Sejarah Malaysia · 9 hingga 12 tahun</span>
+    <h1 class="title"><span class="w1">Kembara</span><span class="w2">Sejarah</span></h1>
+    <p class="lede">Bantu Wira, pahlawan bertanjak dan berkeris, melompat 20 batu loncatan dalam setiap bab menuju Jalur Gemilang. Jawapan betul menjadikan batu itu emas!</p>
+    <form class="name-form" id="nameForm" novalidate>
+      <label for="nameInput">Nama pemain</label>
+      <input id="nameInput" name="nama" type="text" maxlength="16" autocomplete="off" placeholder="Tulis nama kamu" required>
+      <p class="name-err" id="nameErr" aria-live="polite"></p>
+      <button class="btn big" type="submit">Jom Mula!</button>
+    </form>
+  </div>
+</section>
+
+<!-- 2. Menu bab -->
+<section class="screen" id="menuScreen" hidden>
+  <div class="card">
+    <button class="back" id="menuBack" type="button">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>Tukar nama
+    </button>
+    <h2 class="h2" id="menuHello">Hai!</h2>
+    <p class="lede">Pilih bab. Setiap bab ada 20 soalan, bermula dengan yang mudah hingga susah.</p>
+    <div class="chips">
+      <span class="chip m">Mudah +10</span>
+      <span class="chip d">Sederhana +15</span>
+      <span class="chip h">Susah +20</span>
+      <span class="chip b">3 berturut = +5</span>
+    </div>
+    <div class="bab-list" id="babList"></div>
+    <p class="hint">Tekan 1–4 atau A–D untuk menjawab, Enter untuk soalan seterusnya, Esc untuk kembali.</p>
+  </div>
+</section>
+
+<!-- 3. Keputusan -->
+<section class="screen" id="endScreen" hidden>
+  <div class="card">
+    <button class="back" id="endBack" type="button">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>Menu bab
+    </button>
+    <span class="eyebrow" id="endBab">Bab 1 selesai!</span>
+    <div class="stars" id="stars" aria-hidden="true"></div>
+    <p class="h2" id="rank">Syabas!</p>
+    <span class="record" id="record" hidden>Rekod baharu!</span>
+    <div class="stats">
+      <div class="stat"><span class="n" id="stScore">0</span><span class="l">Markah</span></div>
+      <div class="stat"><span class="n" id="stRight">0/20</span><span class="l">Betul</span></div>
+      <div class="stat"><span class="n" id="stStreak">0</span><span class="l">Terbaik berturut</span></div>
+    </div>
+    <p class="hint" id="stSplit"></p>
+    <div class="row-btns">
+      <button class="btn" id="againBtn" type="button">Main Lagi</button>
+      <button class="btn alt" id="nextBabBtn" type="button">Bab Seterusnya</button>
+      <button class="btn alt" id="reviewBtn" type="button" aria-expanded="false">Semak Jawapan</button>
+    </div>
+    <div class="review" id="review" hidden></div>
+  </div>
+</section>
+
+<!-- Pengesahan keluar -->
+<section class="screen modal" id="quitModal" hidden role="dialog" aria-modal="true" aria-labelledby="quitTitle">
+  <div class="card" style="max-width:400px">
+    <p class="h2" id="quitTitle">Keluar dari bab ini?</p>
+    <p class="lede">Markah untuk percubaan ini tidak akan disimpan.</p>
+    <div class="row-btns">
+      <button class="btn alt" id="quitNo" type="button">Terus Main</button>
+      <button class="btn" id="quitYes" type="button" style="background:var(--coral)">Ya, Keluar</button>
+    </div>
+  </div>
+</section>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>if (!window.THREE) document.getElementById("nameErr").textContent = "Permainan gagal dimuatkan. Semak internet dan muat semula halaman.";</script>
+<script>
+(function () {
+  "use strict";
+
+  /* =========================================================
+     MODUL SEJARAH — 5 bab × 20 soalan.
+     Setiap soalan: [soalan, [jawapan betul, salah, salah, salah], fakta]
+     Soalan 1–7 Mudah, 8–14 Sederhana, 15–20 Susah.
+     ========================================================= */
+  const BAB = [
+    {
+      title: "Mengenali Sejarah & Zaman Prasejarah",
+      desc: "Sumber sejarah, gua purba dan alat batu",
+      color: 0xffb347, css: "#ffb347",
+      q: [
+        ["Sejarah ialah kajian tentang peristiwa yang berlaku pada masa…", ["Lampau", "Akan datang", "Mimpi", "Cuti sekolah"], "Sejarah membantu kita memahami asal usul diri, keluarga dan negara."],
+        ["Orang yang mengkaji sejarah dipanggil…", ["Sejarawan", "Saintis", "Arkitek", "Jurutera"], "Sejarawan menyelidik sumber lama untuk mengetahui apa yang berlaku dahulu."],
+        ["Barang lama seperti tembikar dan alat batu disimpan dan dipamerkan di…", ["Muzium", "Perpustakaan", "Pasar", "Stadium"], "Muzium Negara di Kuala Lumpur dibuka pada tahun 1963."],
+        ["Zaman sebelum manusia mengenal tulisan dipanggil Zaman…", ["Prasejarah", "Moden", "Kemerdekaan", "Kesultanan"], "“Pra” bermaksud sebelum, jadi prasejarah ialah zaman sebelum ada catatan bertulis."],
+        ["Manusia prasejarah tinggal di … untuk berlindung.", ["Gua", "Hotel", "Rumah batu bata", "Kapal layar"], "Gua melindungi mereka daripada hujan, panas dan binatang buas."],
+        ["Alat paling awal yang digunakan manusia prasejarah diperbuat daripada…", ["Batu", "Plastik", "Besi", "Kaca"], "Zaman Paleolitik juga dikenali sebagai Zaman Batu Lama."],
+        ["Gua Niah terletak di negeri…", ["Sarawak", "Sabah", "Perak", "Pahang"], "Gua Niah terletak di bahagian Miri, Sarawak."],
+        ["Sumber sejarah yang dibuat pada zaman peristiwa itu berlaku dipanggil sumber…", ["Primer", "Sekunder", "Rekaan", "Ramalan"], "Contoh sumber primer ialah batu bersurat, surat asli dan artifak."],
+        ["Buku teks sejarah yang ditulis berdasarkan kajian orang lain ialah contoh sumber…", ["Sekunder", "Primer", "Artifak", "Fosil"], "Sumber sekunder ditulis kemudian dengan merujuk sumber primer."],
+        ["Orang yang menggali tapak sejarah untuk mengkaji tinggalan manusia purba dipanggil…", ["Ahli arkeologi", "Ahli astronomi", "Ahli ekonomi", "Ahli sukan"], "Ahli arkeologi menggunakan berus dan alat kecil supaya artifak tidak rosak."],
+        ["Lukisan purba di dinding Gua Tambun boleh dilihat di negeri…", ["Perak", "Kedah", "Johor", "Melaka"], "Gua Tambun terletak berhampiran Ipoh, Perak."],
+        ["Tapak arkeologi Lembah Lenggong yang diiktiraf UNESCO terletak di negeri…", ["Perak", "Kelantan", "Sabah", "Terengganu"], "Lembah Lenggong diiktiraf sebagai Tapak Warisan Dunia UNESCO pada tahun 2012."],
+        ["Rangka manusia purba yang ditemui di Gua Gunung Runtuh, Lenggong dikenali sebagai…", ["Orang Perak (Perak Man)", "Orang Jawa", "Orang Niah", "Orang Peking"], "Rangka berusia kira-kira 11,000 tahun ini ditemui pada tahun 1991."],
+        ["Zaman Batu Baru juga dikenali sebagai Zaman…", ["Neolitik", "Paleolitik", "Logam", "Air Batu"], "Pada Zaman Neolitik, alat batu sudah diasah sehingga licin."],
+        ["Tengkorak manusia yang ditemui di Gua Niah dianggarkan berusia kira-kira…", ["40,000 tahun", "400 tahun", "4,000 tahun", "4 juta tahun"], "Tengkorak ini ditemui oleh Tom Harrisson pada tahun 1958."],
+        ["Gendang gangsa yang ditemui di Klang dan Kuala Terengganu membuktikan kewujudan Zaman…", ["Logam", "Paleolitik", "Neolitik", "Air Batu"], "Pada Zaman Logam, manusia sudah pandai membuat alat daripada gangsa dan besi."],
+        ["Tapak Bukit Bunuh di Lenggong terkenal dengan penemuan…", ["Kapak genggam berusia kira-kira 1.83 juta tahun", "Kapal perang Portugis", "Batu bersurat tulisan Jawi", "Istana kayu Melaka"], "Kapak genggam itu ditemui di dalam batuan suevit yang terbentuk akibat hentaman meteorit."],
+        ["Semasa Zaman Air Batu, Semenanjung Tanah Melayu bercantum dengan Sumatera, Jawa dan Borneo membentuk…", ["Pentas Sunda", "Pentas Asia", "Benua Afrika", "Kepulauan Hawaii"], "Paras laut ketika itu jauh lebih rendah kerana banyak air membeku menjadi ais."],
+        ["Manusia Zaman Neolitik mula hidup secara…", ["Menetap dan bercucuk tanam", "Berpindah-randah tanpa henti", "Tinggal di bandar besar", "Berdagang dengan wang kertas"], "Mereka juga mula membuat tembikar dan menternak binatang."],
+        ["Cerita sejarah yang diwarisi daripada orang tua secara turun-temurun ialah sumber…", ["Lisan", "Bertulis", "Arkeologi", "Digital"], "Contoh sumber lisan ialah cerita rakyat, pantun dan temu bual."]
+      ]
+    },
+    {
+      title: "Kerajaan Melayu Awal",
+      desc: "Lembah Bujang, Srivijaya dan perdagangan monsun",
+      color: 0x7bdff2, css: "#7bdff2",
+      q: [
+        ["Lembah Bujang terletak di negeri…", ["Kedah", "Perlis", "Perak", "Johor"], "Lembah Bujang terletak berhampiran Gunung Jerai dan Sungai Merbok."],
+        ["Binaan batu purba tempat ibadat yang banyak ditemui di Lembah Bujang dipanggil…", ["Candi", "Masjid", "Kota", "Menara jam"], "Lebih 50 tapak candi telah ditemui di Lembah Bujang."],
+        ["Kerajaan Melayu awal berkembang kerana terletak di tepi laut dan sungai yang sesuai untuk…", ["Perdagangan", "Bermain salji", "Bersukan", "Membuat kereta"], "Kapal dagang mudah berlabuh di muara sungai dan pelabuhan semula jadi."],
+        ["Kapal dagang zaman dahulu bergantung kepada … untuk belayar.", ["Angin monsun", "Enjin diesel", "Tenaga solar", "Elektrik"], "Pedagang menunggu tukaran angin monsun sebelum pulang ke negara asal."],
+        ["Kerajaan Srivijaya berpusat di…", ["Palembang", "Melaka", "Kedah", "Brunei"], "Palembang terletak di Pulau Sumatera."],
+        ["Kerajaan Langkasuka dipercayai terletak di sekitar…", ["Pattani", "Pahang", "Sarawak", "Pulau Pinang"], "Langkasuka antara kerajaan Melayu tertua di Semenanjung."],
+        ["Kerajaan Gangga Negara dipercayai terletak di negeri…", ["Perak", "Kedah", "Johor", "Selangor"], "Kesan Gangga Negara dikaitkan dengan kawasan Beruas, Perak."],
+        ["Kerajaan Kedah Tua juga dikenali dengan nama…", ["Kataha", "Majapahit", "Champa", "Funan"], "Nama Kataha atau Kadaram tercatat dalam sumber India."],
+        ["Angin Monsun Timur Laut bertiup pada bulan…", ["November hingga Mac", "Mei hingga September", "Jun sahaja", "Ogos sahaja"], "Angin Monsun Barat Daya pula bertiup dari Mei hingga September."],
+        ["Barangan tempatan yang diperdagangkan oleh kerajaan Melayu awal ialah…", ["Kapur barus dan rempah", "Telefon bimbit", "Kereta", "Beg plastik"], "Hasil hutan seperti kapur barus, damar dan gaharu sangat dikehendaki pedagang."],
+        ["Pelabuhan kerajaan Melayu awal menyediakan … untuk pedagang.", ["Air bersih dan gudang", "Lapangan terbang", "Stesen minyak", "Pasar raya"], "Kemudahan yang baik menarik lebih ramai pedagang singgah."],
+        ["Kerajaan Melayu awal di Kelantan dikenali sebagai…", ["Chih Tu (Tanah Merah)", "Gangga Negara", "Kataha", "Majapahit"], "Chih Tu bermaksud Tanah Merah dalam bahasa Cina."],
+        ["Kerajaan Funan berpusat di kawasan yang kini dikenali sebagai…", ["Kemboja", "Jepun", "India", "Filipina"], "Funan menguasai kawasan Lembangan Sungai Mekong."],
+        ["Pemerintah kerajaan Melayu awal bergelar…", ["Raja", "Presiden", "Gabenor", "Datuk Bandar"], "Raja dibantu oleh pembesar untuk mentadbir negeri."],
+        ["Agama yang dianuti oleh kebanyakan masyarakat kerajaan Melayu awal sebelum kedatangan Islam ialah…", ["Hindu dan Buddha", "Kristian", "Sikh", "Tao"], "Pengaruh ini datang melalui pedagang dari India."],
+        ["Tapak Sungai Batu di Lembah Bujang terkenal sebagai pusat peleburan…", ["Besi", "Emas putih", "Aluminium", "Kaca"], "Tapak ini dianggarkan berusia lebih 2,500 tahun."],
+        ["Pengembara China, I-Tsing, singgah di Srivijaya untuk mempelajari…", ["Agama Buddha dan bahasa Sanskrit", "Bahasa Inggeris", "Ilmu perkapalan Portugis", "Seni silat"], "I-Tsing singgah di Srivijaya pada tahun 671 Masihi."],
+        ["Srivijaya menjadi kuasa besar kerana menguasai…", ["Selat Melaka", "Laut Mediterranean", "Sungai Nil", "Teluk Parsi"], "Selat Melaka ialah laluan utama kapal dagang antara China dan India."],
+        ["Kerajaan Majapahit berpusat di…", ["Pulau Jawa", "Pulau Pinang", "Semenanjung Tanah Melayu", "Borneo"], "Majapahit mencapai kemuncak kegemilangan pada abad ke-14."],
+        ["Bahasa Melayu Kuno zaman Srivijaya tercatat pada Batu Bersurat…", ["Kedukan Bukit", "Terengganu", "Pagoh", "Pengkalan Kempas"], "Batu Bersurat Kedukan Bukit bertarikh 683 Masihi."]
+      ]
+    },
+    {
+      title: "Kesultanan Melayu Melaka",
+      desc: "Parameswara, pembesar dan pelabuhan terkenal",
+      color: 0xff9aa2, css: "#ff9aa2",
+      q: [
+        ["Siapakah pengasas Melaka?", ["Parameswara", "Hang Tuah", "Tun Perak", "Sultan Mahmud Shah"], "Parameswara membuka Melaka sekitar tahun 1400."],
+        ["Melaka dinamakan sempena nama sejenis…", ["Pokok", "Sungai", "Gunung", "Binatang"], "Parameswara sedang berehat di bawah pokok Melaka ketika melihat peristiwa yang menakjubkan."],
+        ["Binatang kecil yang menendang anjing pemburu Parameswara ialah…", ["Pelanduk", "Harimau", "Gajah", "Monyet"], "Parameswara menganggap peristiwa itu petanda baik untuk membuka negeri."],
+        ["Laksamana Melaka yang paling terkenal ialah…", ["Hang Tuah", "Tun Perak", "Tun Fatimah", "Parameswara"], "Kisah Hang Tuah diceritakan dalam Hikayat Hang Tuah."],
+        ["Pembesar yang menjaga keselamatan di laut ialah…", ["Laksamana", "Bendahara", "Penghulu Bendahari", "Temenggung"], "Laksamana juga mengetuai angkatan tentera laut Melaka."],
+        ["Pada abad ke-15, Melaka terkenal sebagai pusat…", ["Perdagangan", "Perlombongan emas", "Perindustrian", "Pertanian gandum"], "Pedagang dari China, India, Arab dan Eropah datang berdagang di Melaka."],
+        ["Laksamana dari China yang melawat Melaka ialah…", ["Laksamana Cheng Ho", "Marco Polo", "Alfonso de Albuquerque", "Francis Light"], "Cheng Ho melawat Melaka beberapa kali pada awal abad ke-15."],
+        ["Bendahara Melaka yang paling terkenal ialah…", ["Tun Perak", "Hang Jebat", "Tun Teja", "Hang Kasturi"], "Bendahara ialah pembesar tertinggi selepas sultan."],
+        ["Pembesar yang menjaga keamanan di dalam negeri ialah…", ["Temenggung", "Laksamana", "Syahbandar", "Bendahara"], "Temenggung bertugas seperti ketua polis pada hari ini."],
+        ["Pegawai yang mengurus pelabuhan dan pedagang asing di Melaka ialah…", ["Syahbandar", "Temenggung", "Laksamana", "Penghulu"], "Melaka mempunyai empat orang Syahbandar untuk pedagang dari kawasan berbeza."],
+        ["Undang-undang bertulis Melaka yang mengatur kehidupan di darat ialah…", ["Hukum Kanun Melaka", "Undang-Undang Laut Melaka", "Perlembagaan Persekutuan", "Rukun Negara"], "Undang-Undang Laut Melaka pula mengatur hal ehwal di laut dan di atas kapal."],
+        ["Susunan pembesar Melaka dikenali sebagai Sistem…", ["Pembesar Empat Lipatan", "Persekutuan", "Residen", "Parlimen"], "Sistem ini terdiri daripada pembesar berempat, berlapan, enam belas dan tiga puluh dua."],
+        ["Puteri China yang dikatakan berkahwin dengan Sultan Mansur Shah ialah…", ["Puteri Hang Li Po", "Puteri Gunung Ledang", "Tun Fatimah", "Tun Teja"], "Perkahwinan ini mengeratkan hubungan Melaka dengan China."],
+        ["Mata wang yang digunakan di Melaka diperbuat daripada…", ["Timah", "Kertas", "Plastik", "Kaca"], "Duit timah Melaka mempunyai nama sultan yang memerintah."],
+        ["Kerajaan yang pernah menyerang Melaka semasa zaman kesultanan ialah…", ["Siam", "Jepun", "Belanda", "British"], "Melaka berjaya menangkis serangan Siam beberapa kali."],
+        ["Tun Perak terkenal kerana berjaya mengalahkan serangan…", ["Siam", "Portugis", "Majapahit", "Aceh"], "Kebijaksanaan Tun Perak menjadikan Melaka kuat dan disegani."],
+        ["Melaka jatuh ke tangan Portugis pada tahun…", ["1511", "1641", "1786", "1824"], "Portugis diketuai oleh Alfonso de Albuquerque."],
+        ["Sultan Melaka semasa Portugis menyerang pada tahun 1511 ialah…", ["Sultan Mahmud Shah", "Sultan Mansur Shah", "Sultan Muzaffar Shah", "Sultan Alauddin Riayat Shah"], "Baginda berundur dan terus berusaha merampas semula Melaka."],
+        ["Selepas Melaka jatuh, waris Kesultanan Melaka mengasaskan kerajaan baharu di…", ["Johor", "Brunei", "Pulau Pinang", "Sarawak"], "Kesultanan Johor diasaskan oleh Sultan Alauddin Riayat Shah II, putera Sultan Mahmud Shah."],
+        ["Kitab Sulalatus Salatin (Sejarah Melayu) yang menceritakan kisah Melaka disusun oleh…", ["Tun Sri Lanang", "Hang Tuah", "Munsyi Abdullah", "Raja Ali Haji"], "Kitab ini disusun pada awal abad ke-17 di Johor."]
+      ]
+    },
+    {
+      title: "Kuasa Barat & Penentangan",
+      desc: "Portugis, Belanda, British dan pahlawan tempatan",
+      color: 0xa8f0c6, css: "#a8f0c6",
+      q: [
+        ["Kuasa Barat pertama yang menjajah Melaka ialah…", ["Portugis", "British", "Belanda", "Sepanyol"], "Portugis menguasai Melaka selama 130 tahun (1511–1641)."],
+        ["Kota yang dibina oleh Portugis di Melaka ialah…", ["A Famosa", "Kota Cornwallis", "Kota Kuala Kedah", "Kota Lukut"], "Hanya pintu gerbangnya, Porta de Santiago, yang masih kekal."],
+        ["Selepas Portugis, Melaka ditawan oleh…", ["Belanda", "British", "Jepun", "Sepanyol"], "Belanda menawan Melaka pada tahun 1641."],
+        ["Bangunan merah terkenal di Melaka yang dibina oleh Belanda ialah…", ["Stadthuys", "A Famosa", "Istana Negara", "Kota Cornwallis"], "Stadthuys kini menjadi Muzium Sejarah dan Etnografi."],
+        ["Francis Light membuka … pada tahun 1786.", ["Pulau Pinang", "Singapura", "Melaka", "Labuan"], "Pulau Pinang ialah petempatan British yang pertama di Tanah Melayu."],
+        ["Stamford Raffles membuka … pada tahun 1819.", ["Singapura", "Pulau Pinang", "Melaka", "Kuching"], "Singapura kemudian berkembang menjadi pelabuhan yang sangat sibuk."],
+        ["Negara Asia yang menduduki Tanah Melayu semasa Perang Dunia Kedua ialah…", ["Jepun", "China", "India", "Korea"], "Tentera Jepun mendarat di Kota Bharu pada 8 Disember 1941."],
+        ["Negeri-Negeri Selat terdiri daripada Pulau Pinang, Melaka dan…", ["Singapura", "Johor", "Kedah", "Perak"], "Negeri-Negeri Selat dibentuk oleh British pada tahun 1826."],
+        ["Perjanjian Pangkor 1874 membawa campur tangan British di negeri…", ["Perak", "Johor", "Kelantan", "Sabah"], "Perjanjian ini ditandatangani di atas kapal HMS Pluto."],
+        ["Pegawai British yang dihantar untuk menasihati sultan dikenali sebagai…", ["Residen", "Gabenor Jeneral", "Laksamana", "Penghulu"], "Nasihat Residen mesti diikuti kecuali dalam hal agama Islam dan adat Melayu."],
+        ["Residen British pertama di Perak ialah…", ["J.W.W. Birch", "Francis Light", "Stamford Raffles", "James Brooke"], "Birch dilantik pada tahun 1874."],
+        ["James Brooke menjadi Rajah di negeri…", ["Sarawak", "Sabah", "Perak", "Pahang"], "Keluarga Brooke memerintah Sarawak selama kira-kira 100 tahun."],
+        ["Mat Salleh berjuang menentang Syarikat Borneo Utara British di…", ["Sabah", "Sarawak", "Kelantan", "Pahang"], "Mat Salleh membina kubu yang kuat di Tambunan."],
+        ["Pahlawan Pahang yang menentang British bersama Dato' Bahaman ialah…", ["Mat Kilau", "Rentap", "Mat Salleh", "Tok Janggut"], "Mat Kilau terkenal sebagai pahlawan yang gagah berani."],
+        ["Datuk Maharaja Lela menentang British di…", ["Pasir Salak", "Bukit Sadok", "Tambunan", "Pasir Puteh"], "J.W.W. Birch dibunuh di Pasir Salak, Perak pada tahun 1875."],
+        ["Tok Janggut memimpin penentangan terhadap British di Pasir Puteh, negeri…", ["Kelantan", "Terengganu", "Pahang", "Kedah"], "Penentangan ini berlaku pada tahun 1915 kerana tidak puas hati dengan sistem cukai."],
+        ["Rentap terkenal dengan kubunya di…", ["Bukit Sadok", "Tambunan", "Pasir Salak", "Bukit Bendera"], "Rentap menentang pemerintahan keluarga Brooke di Sarawak."],
+        ["Perjanjian Inggeris-Belanda ditandatangani pada tahun…", ["1824", "1874", "1909", "1641"], "Perjanjian ini memisahkan Tanah Melayu (British) dan Sumatera (Belanda)."],
+        ["Haji Abdul Rahman Limbong memimpin penentangan terhadap British di negeri…", ["Terengganu", "Kelantan", "Johor", "Melaka"], "Penentangan ini memuncak pada tahun 1928."],
+        ["Pendudukan Jepun di Tanah Melayu berlaku dari tahun…", ["1941 hingga 1945", "1914 hingga 1918", "1957 hingga 1963", "1824 hingga 1874"], "Jepun menyerah kalah pada tahun 1945 dan British kembali ke Tanah Melayu."]
+      ]
+    },
+    {
+      title: "Kemerdekaan & Pembentukan Malaysia",
+      desc: "Jalan ke Merdeka dan lahirnya Malaysia",
+      color: 0xcdb4ff, css: "#cdb4ff",
+      q: [
+        ["Bilakah Persekutuan Tanah Melayu mencapai kemerdekaan?", ["31 Ogos 1957", "16 September 1963", "31 Ogos 1963", "1 Januari 1957"], "Kemerdekaan diisytiharkan di Stadium Merdeka, Kuala Lumpur."],
+        ["Siapakah Perdana Menteri pertama Malaysia?", ["Tunku Abdul Rahman Putra Al-Haj", "Tun Abdul Razak", "Tun Hussein Onn", "Tun Dr. Mahathir Mohamad"], "Tunku Abdul Rahman memimpin negara dari 1957 hingga 1970."],
+        ["Hari Malaysia disambut setiap tahun pada…", ["16 September", "31 Ogos", "1 Mei", "9 Ogos"], "Malaysia dibentuk pada 16 September 1963."],
+        ["Berapa kali Tunku Abdul Rahman melaungkan “Merdeka!” pada 31 Ogos 1957?", ["7 kali", "3 kali", "5 kali", "10 kali"], "Rakyat yang hadir di Stadium Merdeka menyahut laungan itu dengan penuh semangat."],
+        ["Apakah nama bendera Malaysia?", ["Jalur Gemilang", "Sang Saka Merah Putih", "Bendera Bintang", "Panji Merdeka"], "Jalur Gemilang mempunyai 14 jalur merah dan putih."],
+        ["Apakah tajuk lagu kebangsaan Malaysia?", ["Negaraku", "Tanah Pusaka", "Jalur Gemilang", "Malaysia Berjaya"], "Negaraku dipilih sebagai lagu kebangsaan pada tahun 1957."],
+        ["Tunku Abdul Rahman digelar…", ["Bapa Kemerdekaan", "Bapa Pembangunan", "Bapa Perpaduan", "Bapa Pemodenan"], "Tunku mengetuai rundingan kemerdekaan dengan British."],
+        ["Malaysia dibentuk pada tahun…", ["1963", "1957", "1965", "1970"], "Pembentukan Malaysia menyatukan Tanah Melayu, Sabah, Sarawak dan Singapura."],
+        ["Selain Tanah Melayu, Sabah dan Sarawak, negeri yang turut menyertai Malaysia pada tahun 1963 ialah…", ["Singapura", "Brunei", "Thailand", "Filipina"], "Brunei memilih untuk tidak menyertai Malaysia."],
+        ["Pada tahun berapakah Singapura keluar daripada Malaysia?", ["1965", "1963", "1957", "1969"], "Singapura keluar pada 9 Ogos 1965."],
+        ["Malayan Union diperkenalkan oleh British pada tahun…", ["1946", "1957", "1948", "1963"], "Malayan Union mengurangkan kuasa Raja-Raja Melayu, lalu dibantah oleh rakyat."],
+        ["Parti UMNO ditubuhkan pada tahun 1946 untuk menentang…", ["Malayan Union", "Rukun Negara", "Pembentukan Malaysia", "Perlembagaan Persekutuan"], "Orang Melayu dari seluruh negara bersatu membantah Malayan Union."],
+        ["Pengasas UMNO ialah…", ["Dato' Onn Jaafar", "Tunku Abdul Rahman", "Tun Abdul Razak", "Tun Tan Cheng Lock"], "Dato' Onn Jaafar menjadi Presiden UMNO yang pertama."],
+        ["Tun Abdul Razak, Perdana Menteri kedua, digelar…", ["Bapa Pembangunan", "Bapa Kemerdekaan", "Bapa Perpaduan", "Bapa Pemodenan"], "Tun Abdul Razak memperkenalkan banyak rancangan pembangunan luar bandar."],
+        ["Persekutuan Tanah Melayu ditubuhkan pada tahun 1948 bagi menggantikan…", ["Malayan Union", "Negeri-Negeri Selat", "Sistem Residen", "Malaysia"], "Persekutuan Tanah Melayu 1948 mengembalikan kedudukan Raja-Raja Melayu."],
+        ["Suruhanjaya yang menggubal Perlembagaan Persekutuan Tanah Melayu dikenali sebagai Suruhanjaya…", ["Reid", "Cobbold", "Brooke", "Raffles"], "Suruhanjaya ini diketuai oleh Lord Reid."],
+        ["Suruhanjaya yang meninjau pendapat rakyat Sabah dan Sarawak tentang Malaysia ialah Suruhanjaya…", ["Cobbold", "Reid", "Pangkor", "Birch"], "Suruhanjaya Cobbold menjalankan tinjauan pada tahun 1962."],
+        ["Rombongan Tunku ke London pada tahun 1956 untuk merundingkan kemerdekaan dikenali sebagai…", ["Rombongan Merdeka", "Rombongan Malaysia", "Rombongan Perpaduan", "Rombongan Cheng Ho"], "Rundingan di London berjaya menetapkan tarikh kemerdekaan."],
+        ["Parti Perikatan yang memenangi pilihan raya tahun 1955 terdiri daripada UMNO, MCA dan…", ["MIC", "PAS", "DAP", "Gerakan"], "Kerjasama antara kaum ini meyakinkan British untuk memberi kemerdekaan."],
+        ["Tunku Abdul Rahman mula mengumumkan cadangan pembentukan Malaysia pada tahun 1961 di…", ["Singapura", "London", "Kuching", "Kota Kinabalu"], "Cadangan itu diumumkan pada 27 Mei 1961."]
+      ]
+    }
+  ];
+  const TOTAL = 20;
+  const LV = { m: { name: "Mudah", pts: 10 }, d: { name: "Sederhana", pts: 15 }, h: { name: "Susah", pts: 20 } };
+  const lvOf = (i) => (i < 7 ? "m" : i < 14 ? "d" : "h");
+  const BONUS = 5;
+  const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const $ = (s) => document.querySelector(s);
+
+  /* ---------- simpanan tempatan (nama & rekod terbaik) ---------- */
+  const STORE_KEY = "kembara-sejarah-v2";
+  function loadStore() { try { return JSON.parse(localStorage.getItem(STORE_KEY)) || {}; } catch (e) { return {}; } }
+  function saveStore(s) { try { localStorage.setItem(STORE_KEY, JSON.stringify(s)); } catch (e) { /* abaikan */ } }
+  let store = loadStore();
+  store.best = store.best || {};
+
+  /* =========================================================
+     THREE.JS — dunia lagun
+     ========================================================= */
+  const canvas = $("#scene");
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+  const scene = new THREE.Scene();
+  const FOG = 0xd9f4ff;
+  scene.fog = new THREE.Fog(FOG, 26, 80);
+  const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 400);
+
+  const sky = new THREE.Mesh(
+    new THREE.SphereGeometry(160, 32, 16),
+    new THREE.ShaderMaterial({
+      side: THREE.BackSide, depthWrite: false, fog: false,
+      uniforms: { top: { value: new THREE.Color(0x3aa6f5) }, mid: { value: new THREE.Color(0x9fe0ff) }, bot: { value: new THREE.Color(FOG) } },
+      vertexShader: "varying vec3 vD; void main(){ vD = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }",
+      fragmentShader: "uniform vec3 top; uniform vec3 mid; uniform vec3 bot; varying vec3 vD; void main(){ float h = vD.y; vec3 c = mix(bot, mid, smoothstep(0.0, 0.18, h)); c = mix(c, top, smoothstep(0.18, 0.75, h)); gl_FragColor = vec4(c,1.0); }"
+    })
+  );
+  sky.renderOrder = -1;
+  scene.add(sky);
+  const sun = new THREE.Mesh(new THREE.CircleGeometry(7, 32), new THREE.MeshBasicMaterial({ color: 0xfff2a8, fog: false }));
+  scene.add(sun);
+
+  scene.add(new THREE.HemisphereLight(0xdff5ff, 0x3a7a8c, 0.85));
+  const dirLight = new THREE.DirectionalLight(0xfff3d6, 0.85);
+  dirLight.castShadow = true;
+  dirLight.shadow.mapSize.set(1024, 1024);
+  const sc = dirLight.shadow.camera;
+  sc.left = -10; sc.right = 10; sc.top = 10; sc.bottom = -10; sc.near = 1; sc.far = 40;
+  dirLight.shadow.bias = -0.002;
+  scene.add(dirLight); scene.add(dirLight.target);
+
+  function rng(seed) { return function () { seed |= 0; seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+  const rand = rng(1957);
+  const mat = (color, extra) => new THREE.MeshStandardMaterial(Object.assign({ color, roughness: 0.75, metalness: 0, flatShading: true }, extra || {}));
+
+  const waterGeo = new THREE.PlaneGeometry(200, 200, 70, 70);
+  waterGeo.rotateX(-Math.PI / 2);
+  const wBase = waterGeo.attributes.position.array.slice();
+  const water = new THREE.Mesh(waterGeo, mat(0x35c4e8, { roughness: 0.3, metalness: 0.15 }));
+  water.receiveShadow = true;
+  scene.add(water);
+
+  const pathPos = (i) => new THREE.Vector3(Math.sin(i * 0.5) * 3.6, 0, -i * 3.1);
+  const START_POS = pathPos(-1.5);
+  const END_POS = pathPos(TOTAL + 0.9);
+  const stoneGeo = new THREE.CylinderGeometry(0.95, 1.1, 0.7, 8);
+  const stones = [];
+  for (let i = 0; i < TOTAL; i++) {
+    const m = new THREE.Mesh(stoneGeo, mat(0xffffff));
+    const p = pathPos(i);
+    m.position.copy(p);
+    m.rotation.y = rand() * Math.PI;
+    m.castShadow = true; m.receiveShadow = true;
+    scene.add(m);
+    stones.push({ mesh: m, base: p.clone(), sink: 0, sinkTarget: 0, state: 0, color: 0xffffff, gem: null });
+  }
+
+  function makeIsland(pos, r, h, withGrass) {
+    const g = new THREE.Group();
+    const sand = new THREE.Mesh(new THREE.CylinderGeometry(r, r * 1.15, h, 10), mat(0xffe2a0));
+    sand.receiveShadow = true; sand.castShadow = true;
+    g.add(sand);
+    if (withGrass) {
+      const grass = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.86, r * 0.9, 0.14, 10), mat(0x4fd17a));
+      grass.position.y = h / 2 + 0.07; grass.receiveShadow = true;
+      g.add(grass);
+    }
+    g.position.copy(pos);
+    scene.add(g);
+    return g;
+  }
+  function makePalm(parent, x, y, z, s) {
+    const p = new THREE.Group();
+    const trunkMat = mat(0x9b6a3c);
+    let ty = 0;
+    for (let k = 0; k < 4; k++) {
+      const seg = new THREE.Mesh(new THREE.CylinderGeometry(0.13 - k * 0.015, 0.17 - k * 0.015, 0.6, 6), trunkMat);
+      seg.position.set(k * 0.07, ty + 0.3, 0); seg.rotation.z = -0.1;
+      seg.castShadow = true; p.add(seg); ty += 0.56;
+    }
+    const leafMat = mat(0x27b866);
+    for (let k = 0; k < 6; k++) {
+      const leaf = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.06, 0.42), leafMat);
+      const holder = new THREE.Group();
+      holder.position.set(0.28, ty, 0);
+      holder.rotation.y = (k / 6) * Math.PI * 2;
+      leaf.position.x = 0.7; leaf.rotation.z = -0.45;
+      leaf.castShadow = true;
+      holder.add(leaf); p.add(holder);
+    }
+    const nut = new THREE.Mesh(new THREE.SphereGeometry(0.12, 6, 5), mat(0x7a4a20));
+    nut.position.set(0.32, ty - 0.12, 0.1); p.add(nut);
+    p.position.set(x, y, z); p.scale.setScalar(s); p.rotation.y = rand() * Math.PI * 2;
+    parent.add(p);
+    return p;
+  }
+
+  const startIsle = makeIsland(START_POS, 2.2, 1, true);
+  makePalm(startIsle, -1.2, 0.57, -0.6, 0.9);
+  const endIsle = makeIsland(END_POS, 3.4, 1.4, true);
+  makePalm(endIsle, -2.1, 0.77, 0.6, 1.1);
+  makePalm(endIsle, 2.2, 0.77, 1.0, 0.95);
+
+  for (let k = 0; k < 12; k++) {
+    const side = k % 2 ? 1 : -1;
+    const z = 4 - k * 6.2 - rand() * 2;
+    const x = Math.sin((-z / 3.1) * 0.5) * 3.6 + side * (8 + rand() * 6);
+    const r = 1.4 + rand() * 1.2;
+    const isle = makeIsland(new THREE.Vector3(x, -0.15, z), r, 0.8, rand() > 0.35);
+    const n = 1 + Math.floor(rand() * 2);
+    for (let j = 0; j < n; j++) makePalm(isle, (rand() - 0.5) * r, 0.47, (rand() - 0.5) * r, 0.7 + rand() * 0.4);
+  }
+  const rockMat = mat(0x8e9bb5);
+  for (let k = 0; k < 20; k++) {
+    const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(0.3 + rand() * 0.5, 0), rockMat);
+    const z = 2 - rand() * 66;
+    const side = rand() > 0.5 ? 1 : -1;
+    rock.position.set(Math.sin((-z / 3.1) * 0.5) * 3.6 + side * (3 + rand() * 4), -0.05, z);
+    rock.rotation.set(rand() * 3, rand() * 3, rand() * 3);
+    rock.castShadow = true;
+    scene.add(rock);
+  }
+
+  const clouds = [];
+  const cloudMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, flatShading: true, emissive: 0xffffff, emissiveIntensity: 0.25 });
+  for (let k = 0; k < 10; k++) {
+    const c = new THREE.Group();
+    const puffs = 3 + Math.floor(rand() * 3);
+    for (let j = 0; j < puffs; j++) {
+      const s = new THREE.Mesh(new THREE.IcosahedronGeometry(1 + rand() * 0.9, 1), cloudMat);
+      s.position.set(j * 1.3 - puffs * 0.6, rand() * 0.6, (rand() - 0.5) * 1.2);
+      c.add(s);
+    }
+    c.position.set((rand() - 0.5) * 70, 11 + rand() * 7, 10 - rand() * 85);
+    c.userData.speed = 0.4 + rand() * 0.6;
+    scene.add(c); clouds.push(c);
+  }
+
+  function flagTexture() {
+    const c = document.createElement("canvas"); c.width = 560; c.height = 280;
+    const g = c.getContext("2d");
+    const sh = 20;
+    for (let i = 0; i < 14; i++) { g.fillStyle = i % 2 ? "#ffffff" : "#cc0001"; g.fillRect(0, i * sh, 560, sh); }
+    g.fillStyle = "#010066"; g.fillRect(0, 0, 280, 160);
+    g.fillStyle = "#ffcc00"; g.beginPath(); g.arc(112, 80, 58, 0, Math.PI * 2); g.fill();
+    g.fillStyle = "#010066"; g.beginPath(); g.arc(130, 80, 49, 0, Math.PI * 2); g.fill();
+    g.fillStyle = "#ffcc00"; g.beginPath();
+    const cx = 205, cy = 80, ro = 50, ri = 22, pts = 14;
+    for (let i = 0; i < pts * 2; i++) {
+      const a = -Math.PI / 2 + (i * Math.PI) / pts, r = i % 2 ? ri : ro;
+      g.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r);
+    }
+    g.closePath(); g.fill();
+    return new THREE.CanvasTexture(c);
+  }
+  const flagPoleTop = 5.2;
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.09, flagPoleTop, 8), mat(0xf4f4f4, { flatShading: false }));
+  pole.position.set(1.0, 0.84 + flagPoleTop / 2, -1.2); pole.castShadow = true;
+  endIsle.add(pole);
+  const knob = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 8), mat(0xffcc00, { flatShading: false, metalness: 0.4, roughness: 0.3 }));
+  knob.position.set(1.0, 0.84 + flagPoleTop + 0.1, -1.2); endIsle.add(knob);
+  const flagGeo = new THREE.PlaneGeometry(2.8, 1.4, 24, 12);
+  flagGeo.translate(1.4, 0, 0);
+  const flagBase = flagGeo.attributes.position.array.slice();
+  const flag = new THREE.Mesh(flagGeo, new THREE.MeshStandardMaterial({ map: flagTexture(), side: THREE.DoubleSide, roughness: 0.8 }));
+  flag.position.set(1.05, 0.84 + flagPoleTop - 0.75, -1.2);
+  flag.castShadow = true;
+  endIsle.add(flag);
+
+  // Wira: budak pahlawan Melayu — baju Melayu, samping songket, tanjak dan keris di pinggang
+  function makeChar() {
+    const g = new THREE.Group();
+    const body = new THREE.Group(); g.add(body);
+    const smooth = (c, extra) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.6 }, extra || {}));
+    const add = (geo, m, x, y, z, parent) => {
+      const mesh = new THREE.Mesh(geo, m);
+      mesh.position.set(x, y, z); mesh.castShadow = true;
+      (parent || body).add(mesh);
+      return mesh;
+    };
+    const SKIN = smooth(0xe9a877), BAJU = smooth(0x15a08a), SONGKET = smooth(0x9c1f3a);
+    const GOLD = smooth(0xf2c14e, { metalness: 0.5, roughness: 0.35 });
+    const DARK = smooth(0x1f2a5c), HAIR = smooth(0x1a1410), WOOD = smooth(0x6b3d1e), WOOD2 = smooth(0x4a2a12);
+
+    // kaki, seluar & capal
+    for (const sx of [-1, 1]) {
+      add(new THREE.CylinderGeometry(0.1, 0.11, 0.3, 12), BAJU, sx * 0.12, 0.17, 0);
+      add(new THREE.BoxGeometry(0.16, 0.07, 0.26), WOOD, sx * 0.12, 0.035, 0.04);
+    }
+    // badan baju Melayu
+    add(new THREE.CylinderGeometry(0.25, 0.3, 0.42, 20), BAJU, 0, 0.55, 0);
+    add(new THREE.SphereGeometry(0.25, 20, 12), BAJU, 0, 0.76, 0).scale.set(1, 0.5, 1);
+    for (let k = 0; k < 3; k++) add(new THREE.SphereGeometry(0.024, 8, 6), GOLD, 0, 0.6 + k * 0.07, 0.272 - k * 0.012);
+    // samping songket dengan jalur emas & motif pucuk rebung
+    add(new THREE.CylinderGeometry(0.315, 0.36, 0.22, 20), SONGKET, 0, 0.4, 0);
+    add(new THREE.CylinderGeometry(0.32, 0.325, 0.035, 20), GOLD, 0, 0.5, 0);
+    add(new THREE.CylinderGeometry(0.356, 0.362, 0.03, 20), GOLD, 0, 0.31, 0);
+    for (const ang of [-0.5, 0, 0.5]) {
+      const d = add(new THREE.OctahedronGeometry(0.045, 0), GOLD, Math.sin(ang) * 0.345, 0.4, Math.cos(ang) * 0.345);
+      d.rotation.y = ang; d.scale.set(1, 1.4, 0.3);
+    }
+    // leher & kepala
+    add(new THREE.CylinderGeometry(0.09, 0.1, 0.12, 12), SKIN, 0, 0.84, 0);
+    add(new THREE.SphereGeometry(0.3, 28, 20), SKIN, 0, 1.06, 0);
+    add(new THREE.SphereGeometry(0.3, 20, 14), HAIR, 0, 1.1, -0.06);
+    for (const sx of [-1, 1]) add(new THREE.SphereGeometry(0.06, 10, 8), SKIN, sx * 0.29, 1.04, -0.01).scale.set(0.6, 1, 0.8);
+    const eyes = [];
+    for (const sx of [-1, 1]) {
+      const eye = new THREE.Group();
+      const w = new THREE.Mesh(new THREE.SphereGeometry(0.1, 16, 12), smooth(0xffffff));
+      const p = new THREE.Mesh(new THREE.SphereGeometry(0.058, 12, 10), DARK);
+      p.position.z = 0.065;
+      const hl = new THREE.Mesh(new THREE.SphereGeometry(0.02, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+      hl.position.set(-0.02, 0.028, 0.115);
+      eye.add(w, p, hl);
+      eye.position.set(sx * 0.11, 1.07, 0.235);
+      body.add(eye); eyes.push(eye);
+      const brow = add(new THREE.BoxGeometry(0.1, 0.025, 0.03), HAIR, sx * 0.115, 1.19, 0.265);
+      brow.rotation.z = sx * -0.15;
+      add(new THREE.SphereGeometry(0.05, 10, 8), smooth(0xff7b8a), sx * 0.19, 0.98, 0.23).scale.set(1, 0.6, 0.5);
+    }
+    const smile = add(new THREE.TorusGeometry(0.06, 0.017, 6, 14, Math.PI), DARK, 0, 0.97, 0.285);
+    smile.rotation.z = Math.PI;
+    // tanjak: lilitan songket, birai emas dan solek yang tegak condong
+    add(new THREE.CylinderGeometry(0.315, 0.31, 0.17, 24), SONGKET, 0, 1.24, 0);
+    add(new THREE.CylinderGeometry(0.322, 0.322, 0.035, 24), GOLD, 0, 1.16, 0);
+    add(new THREE.CylinderGeometry(0.27, 0.315, 0.07, 24), SONGKET, 0, 1.35, 0);
+    const crestBack = add(new THREE.ConeGeometry(0.3, 0.46, 4), GOLD, 0.1, 1.55, -0.03);
+    crestBack.rotation.set(0, Math.PI / 4, -0.3); crestBack.scale.set(1.15, 1, 0.42);
+    const crest = add(new THREE.ConeGeometry(0.26, 0.4, 4), SONGKET, 0.095, 1.53, 0.0);
+    crest.rotation.set(0, Math.PI / 4, -0.3); crest.scale.set(1.15, 1, 0.5);
+    add(new THREE.OctahedronGeometry(0.055, 0), GOLD, 0, 1.25, 0.315).scale.set(1, 1.3, 0.4);
+    // keris terselit di samping
+    const keris = new THREE.Group();
+    keris.position.set(-0.13, 0.43, 0.33);
+    keris.rotation.set(-0.2, 0, -0.6);
+    body.add(keris);
+    add(new THREE.BoxGeometry(0.05, 0.34, 0.035), WOOD, 0, -0.12, 0, keris);
+    add(new THREE.BoxGeometry(0.03, 0.03, 0.04), GOLD, 0, -0.3, 0, keris);
+    const wr = add(new THREE.BoxGeometry(0.24, 0.06, 0.06), smooth(0x9b6a3c), 0.02, 0.07, 0, keris);
+    wr.rotation.z = 0.12;
+    add(new THREE.CylinderGeometry(0.035, 0.035, 0.022, 10), GOLD, 0, 0.115, 0, keris);
+    add(new THREE.CylinderGeometry(0.024, 0.03, 0.11, 10), WOOD2, 0, 0.18, 0, keris);
+    add(new THREE.SphereGeometry(0.042, 10, 8), WOOD2, 0.03, 0.245, 0, keris).scale.set(1.5, 0.9, 0.9);
+    // tangan (berpaksi di bahu supaya boleh diangkat)
+    const arms = [];
+    for (const sx of [-1, 1]) {
+      const pivot = new THREE.Group();
+      pivot.position.set(sx * 0.3, 0.74, 0);
+      add(new THREE.CylinderGeometry(0.075, 0.09, 0.32, 12), BAJU, 0, -0.16, 0, pivot);
+      add(new THREE.CylinderGeometry(0.09, 0.09, 0.03, 12), GOLD, 0, -0.31, 0, pivot);
+      add(new THREE.SphereGeometry(0.075, 12, 10), SKIN, 0, -0.36, 0, pivot);
+      pivot.rotation.z = sx * 0.15;
+      body.add(pivot); arms.push(pivot);
+    }
+    scene.add(g);
+    return { g, body, eyes, arms };
+  }
+  const hero = makeChar();
+  hero.g.scale.setScalar(1.2);
+
+  const CONF_N = 320;
+  const confGeo = new THREE.BufferGeometry();
+  const confPos = new Float32Array(CONF_N * 3).fill(-999);
+  const confCol = new Float32Array(CONF_N * 3);
+  const confVel = new Float32Array(CONF_N * 3);
+  const confLife = new Float32Array(CONF_N);
+  confGeo.setAttribute("position", new THREE.BufferAttribute(confPos, 3));
+  confGeo.setAttribute("color", new THREE.BufferAttribute(confCol, 3));
+  const confetti = new THREE.Points(confGeo, new THREE.PointsMaterial({ size: 0.2, vertexColors: true, sizeAttenuation: true }));
+  confetti.frustumCulled = false;
+  scene.add(confetti);
+  const CONF_COLORS = [0xffc93c, 0xff6b6b, 0x2ec27e, 0x8c6cff, 0x35c4e8, 0xffffff].map((c) => new THREE.Color(c));
+  let confCursor = 0;
+  function burst(pos, count, power) {
+    const n = reduceMotion ? Math.floor(count / 3) : count;
+    for (let k = 0; k < n; k++) {
+      const i = confCursor; confCursor = (confCursor + 1) % CONF_N;
+      confPos[i * 3] = pos.x; confPos[i * 3 + 1] = pos.y; confPos[i * 3 + 2] = pos.z;
+      const a = Math.random() * Math.PI * 2, up = 0.6 + Math.random();
+      const sp = (1.5 + Math.random() * 2.5) * power;
+      confVel[i * 3] = Math.cos(a) * sp * 0.6; confVel[i * 3 + 1] = up * sp; confVel[i * 3 + 2] = Math.sin(a) * sp * 0.6;
+      confLife[i] = 1.6 + Math.random() * 0.8;
+      const c = CONF_COLORS[(Math.random() * CONF_COLORS.length) | 0];
+      confCol[i * 3] = c.r; confCol[i * 3 + 1] = c.g; confCol[i * 3 + 2] = c.b;
+    }
+    confGeo.attributes.color.needsUpdate = true;
+  }
+
+  const gemGeo = new THREE.OctahedronGeometry(0.26, 0);
+  const gemMat = new THREE.MeshStandardMaterial({ color: 0xffcf3f, emissive: 0x7a4b00, emissiveIntensity: 0.5, metalness: 0.4, roughness: 0.25, flatShading: true });
+
+  function topY(i, t) {
+    if (i < 0) return 0.64;
+    if (i >= TOTAL) return 0.84;
+    const s = stones[i];
+    return s.base.y + 0.1 + Math.sin(t * 1.6 + i * 0.7) * 0.06 + s.sink + 0.35;
+  }
+  function spotPos(i) {
+    if (i < 0) return START_POS;
+    if (i >= TOTAL) return END_POS;
+    return stones[i].base;
+  }
+  function markStone(i, ok, instant) {
+    const s = stones[i];
+    s.state = ok ? 1 : 2;
+    s.mesh.material.color.setHex(ok ? 0xffcf3f : 0x9aa3bd);
+    s.mesh.material.emissive.setHex(ok ? 0x5a3a00 : 0x000000);
+    s.mesh.material.emissiveIntensity = ok ? 0.35 : 0;
+    s.sinkTarget = ok ? 0 : -0.18;
+    if (instant) s.sink = s.sinkTarget;
+    if (ok && !s.gem) { s.gem = new THREE.Mesh(gemGeo, gemMat); s.gem.castShadow = true; scene.add(s.gem); }
+  }
+  // each bab tints its stones: bab colour, cream and sky
+  function resetStones(babColor) {
+    const palette = [babColor, 0xfff3d6, babColor, 0x9ee8ff];
+    stones.forEach((s, i) => {
+      s.color = palette[i % palette.length];
+      s.state = 0; s.sink = 0; s.sinkTarget = 0;
+      s.mesh.material.color.setHex(s.color);
+      s.mesh.material.emissive.setHex(0x000000); s.mesh.material.emissiveIntensity = 0;
+      if (s.gem) { scene.remove(s.gem); s.gem = null; }
+    });
+  }
+  resetStones(BAB[0].color);
+
+  const heroState = { idx: -1, pos: START_POS.clone(), yaw: 0, hop: null, squash: 0, mood: "idle", moodT: 0, blinkT: 2 };
+  function placeHero(idx) {
+    heroState.idx = idx; heroState.hop = null;
+    heroState.pos.copy(spotPos(idx));
+  }
+  function hopTo(idx, mood, cb) {
+    const prev = heroState.hop;
+    if (prev) {
+      heroState.hop = null;
+      heroState.idx = prev.to;
+      heroState.pos.copy(spotPos(prev.to));
+      heroState.pos.y = topY(prev.to, time);
+      if (prev.cb) prev.cb();
+    }
+    heroState.hop = { from: heroState.pos.clone(), to: idx, t: 0, dur: idx >= TOTAL ? 1.0 : 0.7, mood, cb };
+    sfx.hop();
+  }
+
+  let camMode = "title";
+  let shake = 0;
+  const camPos = new THREE.Vector3(8, 6, 10);
+  const camLook = new THREE.Vector3();
+  camera.position.copy(camPos);
+
+  function resize() {
+    const w = window.innerWidth, h = window.innerHeight;
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    camera.fov = camera.aspect < 0.8 ? 62 : 50;
+    camera.updateProjectionMatrix();
+  }
+  window.addEventListener("resize", resize);
+  resize();
+
+  const clock = new THREE.Clock();
+  let time = 0;
+  const tmpV = new THREE.Vector3();
+  const tmpL = new THREE.Vector3();
+  function tick() {
+    const dt = Math.min(clock.getDelta(), 0.05);
+    time += dt;
+    const t = time;
+
+    const wp = waterGeo.attributes.position.array;
+    const ox = Math.round(camera.position.x / 4) * 4, oz = Math.round(camera.position.z / 4) * 4 - 40;
+    water.position.set(ox, 0, oz);
+    for (let i = 0; i < wp.length; i += 3) {
+      const x = wBase[i] + ox, z = wBase[i + 2] + oz;
+      wp[i + 1] = Math.sin(x * 0.35 + t * 1.3) * 0.12 + Math.cos(z * 0.3 + t * 1.1) * 0.12 + Math.sin((x + z) * 0.6 + t * 2.2) * 0.04 - 0.12;
+    }
+    waterGeo.attributes.position.needsUpdate = true;
+    waterGeo.computeVertexNormals();
+
+    const nextIdx = camMode === "play" ? heroState.idx + 1 : -99;
+    stones.forEach((s, i) => {
+      s.sink += (s.sinkTarget - s.sink) * Math.min(1, dt * 4);
+      s.mesh.position.y = s.base.y + 0.1 + Math.sin(t * 1.6 + i * 0.7) * 0.06 + s.sink;
+      if (s.state === 0) {
+        s.mesh.material.emissive.setHex(0xffffff);
+        s.mesh.material.emissiveIntensity = i === nextIdx ? 0.25 + Math.sin(t * 5) * 0.15 : 0;
+      }
+      if (s.gem) {
+        s.gem.position.set(s.base.x, s.mesh.position.y + 1.9 + Math.sin(t * 2 + i) * 0.12, s.base.z);
+        s.gem.rotation.y += dt * 2;
+      }
+    });
+
+    const fp = flagGeo.attributes.position.array;
+    for (let i = 0; i < fp.length; i += 3) {
+      const x = flagBase[i], y = flagBase[i + 1];
+      fp[i + 2] = Math.sin(x * 2.4 - t * 5 + y * 0.6) * 0.16 * (x / 2.8);
+    }
+    flagGeo.attributes.position.needsUpdate = true;
+    flagGeo.computeVertexNormals();
+
+    clouds.forEach((c) => {
+      c.position.x += c.userData.speed * dt;
+      if (c.position.x > camera.position.x + 45) c.position.x = camera.position.x - 45;
+    });
+
+    const H = heroState;
+    if (H.hop) {
+      const hp = H.hop;
+      hp.t = Math.min(1, hp.t + dt / hp.dur);
+      const e = hp.t < 0.5 ? 2 * hp.t * hp.t : 1 - Math.pow(-2 * hp.t + 2, 2) / 2;
+      const to = spotPos(hp.to);
+      H.pos.x = hp.from.x + (to.x - hp.from.x) * e;
+      H.pos.z = hp.from.z + (to.z - hp.from.z) * e;
+      const yFrom = topY(H.idx, t), yTo = topY(hp.to, t);
+      H.pos.y = yFrom + (yTo - yFrom) * e + Math.sin(Math.PI * hp.t) * (hp.to >= TOTAL ? 2.6 : 1.7);
+      H.yaw = lerpAngle(H.yaw, Math.atan2(to.x - hp.from.x, to.z - hp.from.z), Math.min(1, dt * 12));
+      if (hp.t >= 1) {
+        H.idx = hp.to; H.hop = null; H.squash = 1;
+        H.mood = hp.mood; H.moodT = 0;
+        if (hp.mood === "happy") burst(new THREE.Vector3(to.x, yTo + 1.2, to.z), 70, 1);
+        if (hp.mood === "sad") shake = reduceMotion ? 0 : 0.25;
+        if (hp.cb) hp.cb();
+      }
+    } else {
+      H.pos.y = topY(H.idx, t);
+      tmpV.set(camera.position.x - H.pos.x, 0, camera.position.z - H.pos.z);
+      H.yaw = lerpAngle(H.yaw, Math.atan2(tmpV.x, tmpV.z), Math.min(1, dt * 4));
+    }
+    H.squash *= Math.pow(0.0008, dt);
+    H.moodT += dt;
+    hero.g.position.copy(H.pos);
+    hero.g.rotation.y = H.yaw;
+    const breathe = Math.sin(t * 3) * 0.02;
+    const sq = H.squash;
+    hero.body.scale.set(1 + sq * 0.25 - breathe * 0.5, 1 - sq * 0.3 + breathe, 1 + sq * 0.25 - breathe * 0.5);
+    hero.body.rotation.z = 0;
+    // arm angle: 0 = hanging down, larger = raised outward
+    let armL = 0.15 + Math.sin(t * 3) * 0.04, armR = 0.15 - Math.sin(t * 3) * 0.04;
+    if (H.hop) { armL = armR = 0.9; }
+    if (H.mood === "happy" && H.moodT < 1.6) {
+      const w = Math.sin(H.moodT * 18) * 0.35;
+      armL = 2.4 + w; armR = 2.4 - w;
+    } else if (H.mood === "sad" && H.moodT < 1.2) {
+      hero.body.rotation.z = Math.sin(H.moodT * 14) * 0.18 * (1 - H.moodT / 1.2);
+      armL = armR = 0.05;
+    } else if (H.mood === "win") {
+      const w = Math.sin(t * 10) * 0.4;
+      armL = 2.5 + w; armR = 2.5 - w;
+      if (!H.hop) H.pos.y = topY(H.idx, t) + Math.abs(Math.sin(t * 4)) * 0.6;
+      hero.g.position.y = H.pos.y;
+    }
+    hero.arms[0].rotation.z = -armL;
+    hero.arms[1].rotation.z = armR;
+    H.blinkT -= dt;
+    const blink = H.blinkT < 0.12 ? 0.1 : 1;
+    hero.eyes.forEach((e) => (e.scale.y = blink));
+    if (H.blinkT < 0) H.blinkT = 2 + Math.random() * 3;
+
+    for (let i = 0; i < CONF_N; i++) {
+      if (confLife[i] <= 0) continue;
+      confLife[i] -= dt;
+      confVel[i * 3 + 1] -= 6 * dt;
+      confVel[i * 3] *= 0.99; confVel[i * 3 + 2] *= 0.99;
+      confPos[i * 3] += confVel[i * 3] * dt;
+      confPos[i * 3 + 1] += confVel[i * 3 + 1] * dt;
+      confPos[i * 3 + 2] += confVel[i * 3 + 2] * dt;
+      if (confLife[i] <= 0) confPos[i * 3 + 1] = -999;
+    }
+    confGeo.attributes.position.needsUpdate = true;
+
+    const portrait = camera.aspect < 0.8;
+    const k = 1 - Math.exp(-dt * (reduceMotion ? 6 : 2.6));
+    if (camMode === "title") {
+      const a = t * 0.18;
+      tmpV.set(START_POS.x + Math.sin(a) * 9, 5.5, START_POS.z + Math.cos(a) * 9 - 3);
+      tmpL.set(START_POS.x, 0.5, START_POS.z - 3);
+    } else if (camMode === "play") {
+      const back = portrait ? 1.35 : 1;
+      tmpV.set(H.pos.x + 3.0 * back, H.pos.y + (portrait ? 5.6 : 4.4) * back, H.pos.z + 7.4 * back);
+      // aim below the hero so it sits in the upper part of the screen, clear of the question card
+      tmpL.set(H.pos.x, H.pos.y + (portrait ? -6.2 : -1.6), H.pos.z);
+    } else {
+      const a = t * 0.22;
+      const r = portrait ? 16 : 13;
+      tmpV.set(END_POS.x + Math.sin(a) * r, 4, END_POS.z + Math.cos(a) * r);
+      tmpL.set(END_POS.x, portrait ? 4.2 : 3.4, END_POS.z);
+      if (Math.random() < dt * 1.2) burst(new THREE.Vector3(END_POS.x + (Math.random() - 0.5) * 5, 3 + Math.random() * 3, END_POS.z + (Math.random() - 0.5) * 5), 40, 0.8);
+    }
+    camPos.lerp(tmpV, k);
+    camLook.lerp(tmpL, k);
+    camera.position.copy(camPos);
+    if (shake > 0.001) {
+      camera.position.x += (Math.random() - 0.5) * shake;
+      camera.position.y += (Math.random() - 0.5) * shake;
+      shake *= Math.pow(0.002, dt);
+    }
+    camera.lookAt(camLook);
+
+    sky.position.copy(camera.position);
+    sun.position.set(camera.position.x - 40, camera.position.y + 38, camera.position.z - 110);
+    sun.lookAt(camera.position);
+    dirLight.position.set(H.pos.x + 6, H.pos.y + 14, H.pos.z + 6);
+    dirLight.target.position.copy(H.pos);
+
+    renderer.render(scene, camera);
+    requestAnimationFrame(tick);
+  }
+  function lerpAngle(a, b, f) {
+    const d = ((((b - a + Math.PI) % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2)) - Math.PI;
+    return a + d * f;
+  }
+
+  /* =========================================================
+     BUNYI
+     ========================================================= */
+  let actx = null, muted = false;
+  function audio() {
+    if (!actx) { try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { actx = null; } }
+    if (actx && actx.state !== "running" && !document.hidden) actx.resume();
+    if (actx && musicOn) startMusic();
+    return actx;
+  }
+
+  /* ---------- muzik latar: rentak joget ceria (bonang, suling, bass, kompang) ---------- */
+  let musicOn = store.musicOn !== false;
+  let musicGain = null, noiseBuf = null, musicTimer = null, musicNext = 0, musicStep = 0;
+  const BPM = 120, SIX = 60 / BPM / 4; // one 16th note
+  const mtof = (m) => 440 * Math.pow(2, (m - 69) / 12);
+  // 8 bars × 8 quavers, C major pentatonic, 0 = rest
+  const MEL = [
+    72, 76, 79, 76, 81, 79, 76, 0,
+    76, 79, 81, 84, 81, 79, 76, 0,
+    72, 74, 76, 74, 72, 69, 72, 0,
+    74, 76, 79, 0, 74, 72, 74, 0,
+    79, 81, 84, 81, 79, 76, 79, 0,
+    81, 79, 76, 72, 76, 79, 81, 0,
+    84, 81, 79, 76, 74, 76, 72, 0,
+    79, 76, 74, 72, 74, 0, 67, 0
+  ];
+  const ROOTS = [48, 45, 41, 43, 48, 45, 41, 43];
+  const PADS = [[60, 64, 67], [57, 60, 64], [53, 57, 60], [55, 59, 62]];
+  const KOMPANG = "D..T..T.D.T.T.TT"; // D = dum (low), T = tak (slap)
+
+  function mOsc(type, f, t, dur, dest, detune) {
+    const o = actx.createOscillator();
+    o.type = type; o.frequency.setValueAtTime(f, t);
+    if (detune) o.detune.value = detune;
+    o.connect(dest); o.start(t); o.stop(t + dur + 0.05);
+    return o;
+  }
+  function mEnv(t, attack, peak, decay) {
+    const g = actx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(peak, t + attack);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + attack + decay);
+    g.connect(musicGain);
+    return g;
+  }
+  function mNoise(t, dur, type, freq, q, dest) {
+    const src = actx.createBufferSource(); src.buffer = noiseBuf;
+    const f = actx.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q;
+    src.connect(f).connect(dest); src.start(t, Math.random() * 0.5); src.stop(t + dur + 0.02);
+  }
+  function bonang(m, t, vol) { // bright gong-chime: triangle + inharmonic partial
+    const f = mtof(m), v = vol || 0.15;
+    mOsc("triangle", f, t, 0.6, mEnv(t, 0.004, v, 0.55));
+    mOsc("sine", f * 2.76, t, 0.3, mEnv(t, 0.003, v * 0.3, 0.22));
+  }
+  function suling(m, t, dur) { // breathy bamboo flute with vibrato
+    const f = mtof(m), g = actx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.13, t + 0.05);
+    g.gain.setValueAtTime(0.13, t + dur * 0.6);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    g.connect(musicGain);
+    const o = mOsc("sine", f, t, dur, g);
+    const lfo = actx.createOscillator(), lg = actx.createGain();
+    lfo.frequency.value = 5.5; lg.gain.value = f * 0.012;
+    lfo.connect(lg).connect(o.frequency); lfo.start(t); lfo.stop(t + dur + 0.05);
+    mNoise(t, dur * 0.5, "bandpass", f * 2, 3, mEnv(t, 0.02, 0.02, dur * 0.5));
+  }
+  function bass(m, t) {
+    const lp = actx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 700;
+    lp.connect(mEnv(t, 0.01, 0.24, 0.3));
+    mOsc("triangle", mtof(m), t, 0.4, lp);
+  }
+  function pad(notes, t, dur) {
+    notes.forEach((n) => {
+      const g = actx.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(0.022, t + 0.4);
+      g.gain.linearRampToValueAtTime(0.0001, t + dur);
+      g.connect(musicGain);
+      mOsc("sine", mtof(n), t, dur, g, -7); mOsc("sine", mtof(n), t, dur, g, 7);
+    });
+  }
+  function dum(t) {
+    const o = mOsc("sine", 150, t, 0.22, mEnv(t, 0.003, 0.45, 0.18));
+    o.frequency.exponentialRampToValueAtTime(55, t + 0.15);
+  }
+  function tak(t) {
+    mNoise(t, 0.09, "bandpass", 1700, 1.2, mEnv(t, 0.002, 0.3, 0.08));
+    mOsc("sine", 340, t, 0.08, mEnv(t, 0.002, 0.07, 0.06));
+  }
+  function shaker(t) { mNoise(t, 0.04, "highpass", 6500, 0.7, mEnv(t, 0.002, 0.035, 0.035)); }
+
+  function scheduleStep(s, t) {
+    const pos = s % 128, bar = pos >> 4, inBar = pos % 16, pass = Math.floor(s / 128);
+    if (pos % 2 === 0) {
+      const m = MEL[pos / 2];
+      if (m) { if (pass % 2) suling(m, t, SIX * 2 * 0.95); else bonang(m, t); }
+      if (m && pass % 2 && inBar % 4 === 0) bonang(m + 12, t, 0.05);
+    }
+    if (inBar % 4 === 0) bass(inBar % 8 === 0 ? ROOTS[bar] : ROOTS[bar] + 7, t);
+    if (inBar === 0) pad(PADS[bar % 4], t, SIX * 16);
+    const k = KOMPANG[inBar];
+    if (k === "D") dum(t); else if (k === "T") tak(t);
+    if (inBar % 2 === 1) shaker(t);
+  }
+  function musicLoop() {
+    if (!actx || !musicTimer) return;
+    if (musicNext < actx.currentTime) musicNext = actx.currentTime + 0.05;
+    while (musicNext < actx.currentTime + 0.3) { scheduleStep(musicStep, musicNext); musicStep++; musicNext += SIX; }
+  }
+  function startMusic() {
+    if (!actx || musicTimer) return;
+    if (!musicGain) {
+      musicGain = actx.createGain(); musicGain.gain.value = 0.0001;
+      musicGain.connect(actx.destination);
+      noiseBuf = actx.createBuffer(1, actx.sampleRate, actx.sampleRate);
+      const d = noiseBuf.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    }
+    musicGain.gain.cancelScheduledValues(actx.currentTime);
+    musicGain.gain.setTargetAtTime(0.55, actx.currentTime, 0.4);
+    musicStep = 0; musicNext = actx.currentTime + 0.1;
+    musicTimer = setInterval(musicLoop, 50);
+    musicLoop();
+  }
+  function stopMusic() {
+    if (musicTimer) { clearInterval(musicTimer); musicTimer = null; }
+    if (musicGain && actx) { musicGain.gain.cancelScheduledValues(actx.currentTime); musicGain.gain.setTargetAtTime(0.0001, actx.currentTime, 0.08); }
+  }
+  document.addEventListener("visibilitychange", () => {
+    if (!actx) return;
+    if (document.hidden) actx.suspend(); else actx.resume();
+  });
+  function tone(freq, start, dur, type, vol, slideTo) {
+    if (muted || !actx) return;
+    const t0 = actx.currentTime + start;
+    const o = actx.createOscillator(), g = actx.createGain();
+    o.type = type || "triangle";
+    o.frequency.setValueAtTime(freq, t0);
+    if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t0 + dur);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(vol || 0.16, t0 + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(g).connect(actx.destination);
+    o.start(t0); o.stop(t0 + dur + 0.05);
+  }
+  const sfx = {
+    hop: () => tone(300, 0, 0.18, "sine", 0.1, 700),
+    correct: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, i * 0.08, 0.22, "triangle", 0.15)),
+    wrong: () => { tone(311, 0, 0.2, "square", 0.05); tone(233, 0.16, 0.32, "square", 0.05); },
+    click: () => tone(660, 0, 0.06, "sine", 0.06),
+    back: () => tone(520, 0, 0.12, "sine", 0.07, 300),
+    win: () => [523, 659, 784, 659, 784, 1047, 1319].forEach((f, i) => tone(f, i * 0.12, i === 6 ? 0.6 : 0.2, "triangle", 0.14))
+  };
+  const ICON_ON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>';
+  const ICON_OFF = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="M17 9l5 6M22 9l-5 6"/></svg>';
+  const muteBtn = $("#muteBtn");
+  function renderMute() {
+    muteBtn.innerHTML = muted ? ICON_OFF : ICON_ON;
+    muteBtn.setAttribute("aria-pressed", String(muted));
+    muteBtn.setAttribute("aria-label", muted ? "Hidupkan bunyi" : "Matikan bunyi");
+  }
+  muteBtn.addEventListener("click", () => { muted = !muted; renderMute(); if (!muted) { audio(); sfx.click(); } });
+  renderMute();
+
+  const NOTE_ON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3" fill="currentColor"/><circle cx="17" cy="16" r="3" fill="currentColor"/></svg>';
+  const NOTE_OFF = NOTE_ON.replace("</svg>", '<path d="M3 3l18 18" stroke-width="2.8"/></svg>');
+  const musicBtn = $("#musicBtn");
+  function renderMusic() {
+    musicBtn.innerHTML = musicOn ? NOTE_ON : NOTE_OFF;
+    musicBtn.setAttribute("aria-pressed", String(musicOn));
+    musicBtn.setAttribute("aria-label", musicOn ? "Matikan muzik" : "Hidupkan muzik");
+  }
+  musicBtn.addEventListener("click", () => {
+    musicOn = !musicOn;
+    store.musicOn = musicOn; saveStore(store);
+    if (musicOn) audio(); else stopMusic();
+    renderMusic();
+  });
+  renderMusic();
+
+  /* =========================================================
+     LOGIK PERMAINAN
+     ========================================================= */
+  let phase = "title"; // title | menu | play | end
+  let playerName = store.name || "";
+  let bab = 0;
+  let order = [], qi = 0, score = 0, streak = 0, bestStreak = 0, results = [], locked = false, cur = null;
+
+  const els = {
+    hud: $("#hud"), panel: $("#panel"), qcard: $("#qcard"), qbadge: $("#qbadge"), qpts: $("#qpts"), qnum: $("#qnum"),
+    qtext: $("#qtext"), opts: $("#opts"), fb: $("#fb"), fbTitle: $("#fbTitle"), fbFact: $("#fbFact"), nextBtn: $("#nextBtn"),
+    hudBab: $("#hudBab"), hudQ: $("#hudQ"), hudScore: $("#hudScore"), hudStreak: $("#hudStreak"), hudStreakN: $("#hudStreakN"), dots: $("#dots"),
+    title: $("#titleScreen"), menu: $("#menuScreen"), end: $("#endScreen"), quit: $("#quitModal"),
+    nameInput: $("#nameInput"), nameErr: $("#nameErr")
+  };
+  for (let i = 0; i < TOTAL; i++) { const d = document.createElement("span"); d.className = "dot"; els.dots.appendChild(d); }
+  els.nameInput.value = playerName;
+
+  const STAR = '<svg viewBox="0 0 60 60"><path d="M30 5l7.6 15.6 17.2 2.5-12.4 12.1 2.9 17.1L30 44.2 14.7 52.3l2.9-17.1L5.2 23.1l17.2-2.5z"/></svg>';
+  const starsHtml = (n) => [0, 1, 2].map((i) => STAR.replace("<svg", '<svg class="' + (i < n ? "on" : "off") + '"')).join("");
+  const starsFor = (right) => (right >= 18 ? 3 : right >= 12 ? 2 : 1);
+
+  function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; }
+  function prep(b, i) {
+    const [q, o, f] = BAB[b].q[i];
+    return { i, lv: lvOf(i), q, f, correct: o[0], opts: shuffle(o.map((text, k) => ({ text, ok: k === 0 }))) };
+  }
+
+  /* ---------- screens ---------- */
+  function showOnly(name) {
+    els.title.hidden = name !== "title";
+    els.menu.hidden = name !== "menu";
+    els.end.hidden = name !== "end";
+    els.hud.hidden = name !== "play";
+    els.panel.hidden = name !== "play";
+    els.quit.hidden = true;
+  }
+  function bestFor(b) { return ((store.best[playerName] || {})[b]) || null; }
+
+  function goTitle() {
+    phase = "title"; camMode = "title";
+    showOnly("title");
+    setTimeout(() => els.nameInput.focus({ preventScroll: true }), 50);
+  }
+  function goMenu() {
+    phase = "menu"; camMode = "title";
+    resetStones(BAB[bab].color);
+    placeHero(-1); heroState.mood = "idle";
+    $("#menuHello").textContent = "Hai, " + playerName + "! Pilih bab:";
+    const list = $("#babList");
+    list.innerHTML = "";
+    BAB.forEach((B, b) => {
+      const best = bestFor(b);
+      const btn = document.createElement("button");
+      btn.type = "button"; btn.className = "bab"; btn.id = "bab" + b;
+      btn.innerHTML =
+        '<span class="bab-num" style="background:' + B.css + '"><small>Bab</small><b>' + (b + 1) + "</b></span>" +
+        '<span class="bab-body"><span class="bab-title"></span><span class="bab-desc"></span></span>' +
+        '<span class="bab-best"><span class="mini-stars">' + starsHtml(best ? best.stars : 0) + '</span><span class="bab-score"></span></span>';
+      btn.querySelector(".bab-title").textContent = B.title;
+      btn.querySelector(".bab-desc").textContent = B.desc;
+      btn.querySelector(".bab-score").textContent = best ? "Terbaik " + best.score : "Belum main";
+      btn.setAttribute("aria-label", "Bab " + (b + 1) + ": " + B.title + (best ? ", " + best.stars + " bintang" : ", belum main"));
+      btn.addEventListener("click", () => startBab(b));
+      list.appendChild(btn);
+    });
+    showOnly("menu");
+    setTimeout(() => { const f = $("#bab" + bab); if (f) f.focus({ preventScroll: true }); }, 50);
+  }
+
+  $("#nameForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const v = els.nameInput.value.trim().replace(/\s+/g, " ");
+    if (!v) { els.nameErr.textContent = "Tulis nama kamu dahulu ya!"; els.nameInput.focus(); return; }
+    els.nameErr.textContent = "";
+    playerName = v;
+    store.name = v; saveStore(store);
+    audio(); sfx.click();
+    goMenu();
+  });
+  els.nameInput.addEventListener("input", () => { els.nameErr.textContent = ""; });
+  $("#menuBack").addEventListener("click", () => { sfx.back(); goTitle(); });
+
+  /* ---------- play ---------- */
+  function updateHud() {
+    els.hudBab.textContent = "Bab " + (bab + 1);
+    els.hudQ.textContent = Math.min(qi + 1, TOTAL);
+    els.hudScore.textContent = score;
+    els.hudStreak.hidden = streak < 2;
+    els.hudStreakN.textContent = streak;
+    [...els.dots.children].forEach((d, i) => {
+      const r = results[i];
+      d.className = "dot" + (r ? (r.ok ? " ok" : " bad") : i === qi && phase === "play" ? " now" : "");
+    });
+  }
+
+  function renderQuestion() {
+    cur = order[qi];
+    locked = false;
+    els.qbadge.textContent = LV[cur.lv].name;
+    els.qbadge.className = "badge " + cur.lv;
+    els.qpts.textContent = "+" + LV[cur.lv].pts;
+    els.qnum.textContent = (qi + 1) + " / " + TOTAL;
+    els.qtext.textContent = cur.q;
+    els.opts.innerHTML = "";
+    cur.opts.forEach((o, i) => {
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "opt"; b.id = "opt" + i;
+      b.innerHTML = '<span class="key">' + "ABCD"[i] + '</span><span class="txt"></span>';
+      b.querySelector(".txt").textContent = o.text;
+      b.addEventListener("click", () => answer(i));
+      els.opts.appendChild(b);
+    });
+    els.fb.hidden = true;
+    els.qcard.classList.remove("pop"); void els.qcard.offsetWidth; els.qcard.classList.add("pop");
+    els.qcard.scrollTop = 0;
+    updateHud();
+  }
+
+  function toast(text, small) {
+    const t = document.createElement("div");
+    t.className = "toast" + (small ? " small" : "");
+    t.textContent = text;
+    document.body.appendChild(t);
+    setTimeout(() => t.remove(), 1300);
+  }
+
+  const PRAISE = ["Hebat! Betul!", "Syabas!", "Bijak sungguh!", "Tepat sekali!", "Mantap!", "Cemerlang!"];
+  function answer(i) {
+    if (locked || phase !== "play" || !els.quit.hidden) return;
+    locked = true;
+    const pick = cur.opts[i];
+    const ok = pick.ok;
+    [...els.opts.children].forEach((b, k) => {
+      b.disabled = true;
+      if (cur.opts[k].ok) b.classList.add("correct");
+      else if (k === i) b.classList.add("wrong");
+      else b.classList.add("dim");
+    });
+    if (ok) {
+      streak++; bestStreak = Math.max(bestStreak, streak);
+      const gained = LV[cur.lv].pts + (streak >= 3 ? BONUS : 0);
+      score += gained;
+      sfx.correct();
+      toast("+" + gained);
+      if (streak >= 3) setTimeout(() => toast(streak + " berturut! Bonus +" + BONUS, true), 250);
+    } else {
+      streak = 0;
+      sfx.wrong();
+    }
+    results[qi] = { i: cur.i, picked: pick.text, ok };
+    const idx = qi;
+    hopTo(idx, ok ? "happy" : "sad", () => markStone(idx, ok));
+
+    els.fb.className = "fb " + (ok ? "ok" : "bad");
+    els.fbTitle.textContent = ok ? PRAISE[(Math.random() * PRAISE.length) | 0] : "Alamak, belum tepat!";
+    els.fbFact.innerHTML = "";
+    if (!ok) {
+      const s = document.createElement("span");
+      s.innerHTML = "Jawapan betul: <strong></strong>. ";
+      s.querySelector("strong").textContent = cur.correct;
+      els.fbFact.appendChild(s);
+    }
+    els.fbFact.appendChild(document.createTextNode("Tahukah kamu? " + cur.f));
+    els.nextBtn.textContent = qi === TOTAL - 1 ? "Lihat Keputusan" : "Seterusnya";
+    els.fb.hidden = false;
+    updateHud();
+    setTimeout(() => { els.nextBtn.focus({ preventScroll: true }); els.fb.scrollIntoView({ block: "nearest", behavior: reduceMotion ? "auto" : "smooth" }); }, 60);
+  }
+
+  function next() {
+    if (phase !== "play" || !locked) return;
+    sfx.click();
+    qi++;
+    if (qi >= TOTAL) return finish();
+    renderQuestion();
+  }
+
+  els.nextBtn.addEventListener("click", next);
+
+  function startBab(b) {
+    audio(); sfx.click();
+    bab = b;
+    order = BAB[b].q.map((_, i) => prep(b, i));
+    qi = 0; score = 0; streak = 0; bestStreak = 0; results = [];
+    resetStones(BAB[b].color);
+    placeHero(-1);
+    heroState.mood = "idle";
+    phase = "play"; camMode = "play";
+    showOnly("play");
+    renderQuestion();
+    setTimeout(() => { const o = $("#opt0"); if (o) o.focus({ preventScroll: true }); }, 50);
+  }
+
+  /* ---------- back / quit ---------- */
+  function askQuit() {
+    if (phase !== "play") return;
+    sfx.back();
+    if (results.length === 0) { goMenu(); return; }
+    els.quit.hidden = false;
+    setTimeout(() => $("#quitNo").focus({ preventScroll: true }), 30);
+  }
+  $("#hudBack").addEventListener("click", askQuit);
+  $("#quitNo").addEventListener("click", () => {
+    els.quit.hidden = true; sfx.click();
+    const target = locked ? els.nextBtn : $("#opt0");
+    if (target) target.focus({ preventScroll: true });
+  });
+  $("#quitYes").addEventListener("click", () => { sfx.back(); goMenu(); });
+  $("#endBack").addEventListener("click", () => { sfx.back(); goMenu(); });
+
+  /* ---------- finish ---------- */
+  function finish() {
+    phase = "end";
+    els.panel.hidden = true;
+    updateHud();
+    const go = () => {
+      hopTo(TOTAL, "win", () => {
+        camMode = "end";
+        sfx.win();
+        burst(new THREE.Vector3(END_POS.x, 3, END_POS.z), 160, 1.4);
+        setTimeout(() => { if (phase === "end") showEnd(true); }, 1300);
+      });
+    };
+    if (heroState.hop) setTimeout(go, 700); else go();
+  }
+
+  function showEnd(save) {
+    const right = results.filter((r) => r.ok).length;
+    const count = (lv) => results.filter((r) => r.ok && lvOf(r.i) === lv).length;
+    const stars = starsFor(right);
+    let isRecord = false;
+    if (save) {
+      const prev = bestFor(bab);
+      if (!prev || score > prev.score || stars > prev.stars) {
+        isRecord = !!prev && score > prev.score;
+        store.best[playerName] = store.best[playerName] || {};
+        store.best[playerName][bab] = { score: Math.max(score, prev ? prev.score : 0), stars: Math.max(stars, prev ? prev.stars : 0) };
+        saveStore(store);
+      }
+    }
+    $("#endBab").textContent = "Bab " + (bab + 1) + " selesai: " + BAB[bab].title;
+    $("#stars").innerHTML = starsHtml(stars);
+    const rank = stars === 3 ? "Pakar Sejarah" : stars === 2 ? "Penjelajah Hebat" : "Pengembara Muda";
+    $("#rank").textContent = "Syabas, " + playerName + "! Kamu " + rank + "!";
+    $("#record").hidden = !isRecord;
+    $("#stScore").textContent = score;
+    $("#stRight").textContent = right + "/" + TOTAL;
+    $("#stStreak").textContent = bestStreak;
+    $("#stSplit").textContent = "Mudah " + count("m") + "/7 · Sederhana " + count("d") + "/7 · Susah " + count("h") + "/6" + (stars < 3 ? " · Cuba lagi untuk 3 bintang!" : "");
+    const nb = $("#nextBabBtn");
+    nb.hidden = bab >= BAB.length - 1;
+    const rv = $("#review");
+    rv.innerHTML = ""; rv.hidden = true;
+    $("#reviewBtn").setAttribute("aria-expanded", "false");
+    $("#reviewBtn").textContent = "Semak Jawapan";
+    results.forEach((r, n) => {
+      const [q, o] = BAB[bab].q[r.i];
+      const d = document.createElement("div");
+      d.className = "rv" + (r.ok ? "" : " bad");
+      const p1 = document.createElement("p"); p1.className = "rq"; p1.textContent = (n + 1) + ". " + q;
+      const p2 = document.createElement("p"); p2.className = "ra";
+      p2.textContent = r.ok ? "Betul: " + o[0] : "Jawapan kamu: " + r.picked + " · Betul: " + o[0];
+      d.append(p1, p2); rv.appendChild(d);
+    });
+    showOnly("end");
+    setTimeout(() => $("#againBtn").focus({ preventScroll: true }), 50);
+  }
+
+  $("#againBtn").addEventListener("click", () => startBab(bab));
+  $("#nextBabBtn").addEventListener("click", () => startBab(Math.min(bab + 1, BAB.length - 1)));
+  $("#reviewBtn").addEventListener("click", (e) => {
+    const rv = $("#review"); rv.hidden = !rv.hidden;
+    e.currentTarget.setAttribute("aria-expanded", String(!rv.hidden));
+    e.currentTarget.textContent = rv.hidden ? "Semak Jawapan" : "Tutup Semakan";
+    sfx.click();
+  });
+
+  window.addEventListener("keydown", (e) => {
+    if (e.repeat) return;
+    if (e.key === "Escape") {
+      if (phase === "play") { if (!els.quit.hidden) $("#quitNo").click(); else askQuit(); }
+      else if (phase === "menu") { sfx.back(); goTitle(); }
+      else if (phase === "end" && !els.end.hidden) { sfx.back(); goMenu(); }
+      return;
+    }
+    if (phase === "play" && els.quit.hidden) {
+      const map = { 1: 0, 2: 1, 3: 2, 4: 3, a: 0, b: 1, c: 2, d: 3 };
+      const k = e.key.toLowerCase();
+      if (!locked && k in map && document.activeElement !== els.nameInput) { answer(map[k]); e.preventDefault(); }
+      else if (locked && e.key === "Enter" && document.activeElement !== els.nextBtn) { next(); e.preventDefault(); }
+    }
+  });
+
+  /* ---------- hot-reload snapshot ---------- */
+  try {
+    window.claude?.hot?.snapshot?.(() => ({ phase, playerName, bab, qi, score, streak, bestStreak, results }));
+  } catch (e) { /* tiada hot reload */ }
+
+  function boot(data) {
+    data = data || {};
+    if (data.playerName) playerName = data.playerName;
+    if (typeof data.bab === "number" && BAB[data.bab]) bab = data.bab;
+    if (playerName && (data.phase === "play" || data.phase === "end")) {
+      order = BAB[bab].q.map((_, i) => prep(bab, i));
+      results = (data.results || []).filter(Boolean);
+      score = data.score || 0; streak = data.streak || 0; bestStreak = data.bestStreak || 0;
+      resetStones(BAB[bab].color);
+      results.forEach((r, i) => markStone(i, r.ok, true));
+      if (results.length >= TOTAL) {
+        phase = "end"; camMode = "end"; placeHero(TOTAL); heroState.mood = "win"; showEnd(false);
+      } else {
+        phase = "play"; camMode = "play"; qi = results.length;
+        placeHero(qi - 1);
+        showOnly("play");
+        renderQuestion();
+      }
+    } else if (playerName && data.phase === "menu") {
+      goMenu();
+    } else {
+      placeHero(-1);
+      goTitle();
+    }
+    requestAnimationFrame(tick);
+  }
+  if (window.claude?.hot?.ready) window.claude.hot.ready(boot);
+  else boot(window.claude?.hot?.data ?? {});
+})();
+</script>
+</html>
